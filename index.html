@@ -248,7 +248,6 @@ const SOURCES_BY_CAT = {
   ]
 };
 
-// МЕГА-РАСШИРЕННЫЕ КЛЮЧЕВЫЕ СЛОВА
 const CATEGORIES = {
   all: { title: 'Лента', emoji: '📰', keywords: [] },
   popular: { title: 'Популярное', emoji: '🔥', keywords: [] },
@@ -256,81 +255,52 @@ const CATEGORIES = {
     'игр', 'гейм', 'GTA', 'CS2', 'Minecraft', 'Dota', 'Fortnite', 'PlayStation', 'Xbox', 'Steam',
     'консол', 'game', 'gaming', 'esports', 'twitch', 'киберспорт', 'стрим', 'релиз', 'патч',
     'update', 'dlc', 'rpg', 'shooter', 'multiplayer', 'singleplayer', 'nintendo', 'valve',
-    'ubisoft', 'sony', 'microsoft', 'nintendo switch', 'ps5', 'ps4', 'xbox series', 'esport',
-    'tournament', 'турнир', 'чемпионат', 'кибер', 'геймплей', 'gameplay', 'трейлер', 'trailer',
-    'обзор', 'review', 'мод', 'mod', 'дополнение', 'expansion', 'сезон', 'season', 'бета', 'beta'
+    'ubisoft', 'sony', 'microsoft', 'ps5', 'ps4', 'tournament', 'турнир', 'чемпионат', 'геймплей'
   ]},
   politics: { title: 'Политика', emoji: '🏛️', keywords: [
     'политик', 'Россия', 'США', 'Европа', 'Украина', 'выбор', 'санкц', 'Кремл', 'Китай',
     'politics', 'election', 'sanctions', 'government', 'president', 'parliament', 'minister',
     'diplomat', 'war', 'peace', 'treaty', 'un', 'nato', 'референдум', 'закон', 'партия',
-    'госдума', 'совет', 'депутат', 'сенатор', 'губернатор', 'мэр', 'министр', 'посол',
-    'конфликт', 'переговоры', 'соглашение', 'договор', 'альянс', 'блок', 'оппозиция',
-    'протест', 'митинг', 'революция', 'переворот', 'импичмент', 'инаугурация', 'саммит'
+    'госдума', 'депутат', 'сенатор', 'губернатор', 'мэр', 'министр', 'посол', 'переговоры'
   ]},
   tech: { title: 'Технологии', emoji: '💻', keywords: [
     'технолог', 'ИИ', 'нейросет', 'ChatGPT', 'Apple', 'Android', 'Tesla', 'робот', 'гаджет',
     'tech', 'AI', 'gadget', 'software', 'hardware', 'google', 'microsoft', 'openai',
     'neural', 'smartphone', 'laptop', 'chip', 'processor', 'vr', 'ar', 'blockchain', 'crypto',
-    'смартфон', 'ноутбук', 'процессор', 'видеокарта', 'приложение', 'app', 'софт', 'платформа',
-    'облако', 'cloud', 'сервер', 'server', 'кибербезопасность', 'cybersecurity', 'хакер', 'hacker',
-    'утечка', 'leak', 'данные', 'data', 'интернет', 'internet', 'сеть', 'network', '5g', '6g',
-    'искусственный интеллект', 'машинное обучение', 'machine learning', 'алгоритм', 'algorithm'
+    'смартфон', 'ноутбук', 'процессор', 'видеокарта', 'приложение', 'софт', 'облако', 'сервер'
   ]},
   bloggers: { title: 'Блогеры', emoji: '🌟', keywords: [
     'блогер', 'ютуб', 'стрим', 'MrBeast', 'Бумага', 'Мелстрой', 'тикток', 'blogger', 'youtuber',
     'streamer', 'influencer', 'tiktok', 'vlog', 'влог', 'ютубер', 'стример', 'тиктокер',
     'лайк', 'подписчик', 'канал', 'channel', 'video', 'видео', 'shorts', 'reels', 'twitch',
-    'ютуб-канал', 'youtube channel', 'контент', 'content', 'аудитория', 'audience', 'подписка',
-    'subscriber', 'просмотр', 'view', 'трансляция', 'broadcast', 'эфир', 'live', 'онлайн',
-    'инстаграм', 'instagram', 'телеграм', 'telegram', 'соцсети', 'social media', 'паблик',
-    'мем', 'mem', 'вирусный', 'viral', 'тренд', 'trend', 'челлендж', 'challenge', 'коллаб', 'collab'
+    'контент', 'креатор', 'аудитория', 'просмотр', 'подписка'
   ]},
   sport: { title: 'Спорт', emoji: '⚽', keywords: [
     'спорт', 'футбол', 'хоккей', 'MMA', 'Формула', 'теннис', 'баскетбол', 'sport', 'football',
     'hockey', 'tennis', 'boxing', 'formula', 'ufc', 'nba', 'nfl', 'olympic', 'чемпионат',
     'матч', 'гол', 'победа', 'поражение', 'кубок', 'лига', 'турнир', 'бокс', 'борьба',
-    'плавание', 'бег', 'легкая атлетика', 'волейбол', 'гандбол', 'регби', 'бейсбол', 'гольф',
-    'шахматы', 'chess', 'киберспорт', 'esports', 'тренер', 'coach', 'игрок', 'player',
-    'трансфер', 'transfer', 'контракт', 'contract', 'травма', 'injury', 'допинг', 'doping',
-    'рекорд', 'record', 'медаль', 'medal', 'олимпиада', 'olympics', 'сборная', 'national team'
+    'плавание', 'бег', 'олимпиада', 'тренер', 'игрок', 'команда', 'клуб', 'стадион', 'финал'
   ]},
   world: { title: 'Мир', emoji: '🌍', keywords: [
     'мир', 'международ', 'глобал', 'Европ', 'США', 'Китай', 'world', 'international', 'global',
-    'europe', 'asia', 'africa', 'america', 'foreign', 'crisis', 'summit', 'conflict',
-    'международный', 'зарубеж', 'заграница', 'континент', 'регион', 'страна', 'государство',
-    'граница', 'border', 'миграция', 'migration', 'беженец', 'refugee', 'гуманитарный',
-    'humanitarian', 'катастрофа', 'disaster', 'землетрясение', 'earthquake', 'наводнение',
-    'flood', 'ураган', 'hurricane', 'пожар', 'fire', 'эпидемия', 'epidemic', 'пандемия', 'pandemic'
+    'europe', 'asia', 'africa', 'america', 'foreign', 'crisis', 'summit', 'conflict', 'война',
+    'международный', 'регион', 'страна', 'государство', 'граница', 'беженец', 'катастрофа'
   ]},
   economy: { title: 'Экономика', emoji: '💰', keywords: [
     'эконом', 'финанс', 'крипт', 'нефт', 'доллар', 'рубл', 'акци', 'банк', 'economy', 'finance',
     'crypto', 'market', 'stock', 'business', 'investment', 'inflation', 'gdp', 'trade',
-    'company', 'revenue', 'profit', 'tax', 'bank', 'bitcoin', 'ethereum', 'бизнес', 'инвест',
-    'инфляция', 'ввп', 'торговля', 'компания', 'выручка', 'прибыль', 'налог', 'биржа', 'exchange',
-    'брокер', 'broker', 'трейдер', 'trader', 'валют', 'currency', 'облигация', 'bond', 'фонд',
-    'fund', 'капитал', 'capital', 'кредит', 'credit', 'долг', 'debt', 'бюджет', 'budget',
-    'экспорт', 'import', 'импорт', 'пошлина', 'tariff', 'санкции', 'sanctions', 'цена', 'price',
-    'спрос', 'demand', 'предложение', 'supply', 'рынок', 'market', 'стартап', 'startup'
+    'company', 'revenue', 'profit', 'tax', 'bank', 'bitcoin', 'ethereum', 'бизнес', 'компания',
+    'рынок', 'акция', 'облигация', 'кредит', 'ипотека', 'вклад', 'инвестиция', 'бюджет', 'налог'
   ]},
   cinema: { title: 'Кино', emoji: '🎬', keywords: [
     'кино', 'фильм', 'Марвел', 'Оскар', 'сериал', 'премьер', 'movie', 'film', 'cinema', 'series',
     'oscar', 'netflix', 'trailer', 'трейлер', 'актер', 'режиссер', 'съемк', 'box office', 'касс',
-    'премьера', 'показ', 'прокат', 'релиз', 'актер', 'актриса', 'роль', 'сценарий', 'сцена',
-    'монтаж', 'оператор', 'студия', 'studio', 'продюсер', 'producer', 'режиссура', 'director',
-    'жанр', 'genre', 'комедия', 'comedy', 'драма', 'drama', 'боевик', 'action', 'триллер', 'thriller',
-    'ужасы', 'horror', 'фантастика', 'sci-fi', 'фэнтези', 'fantasy', 'анимация', 'animation',
-    'мультфильм', 'cartoon', 'документальный', 'documentary', 'фестиваль', 'festival', 'награда', 'award'
+    'премьера', 'актриса', 'роль', 'сценарий', 'сцена', 'эпизод', 'сезон', 'кинотеатр', 'прокат'
   ]},
   science: { title: 'Наука', emoji: '🔬', keywords: [
     'наук', 'космос', 'физик', 'медицин', 'исследован', 'открыт', 'science', 'research', 'space',
     'physics', 'medicine', 'biology', 'chemistry', 'climate', 'study', 'discovery', 'nasa',
-    'spacex', 'genome', 'vaccine', 'experiment', 'ученый', 'scientist', 'лаборатория', 'laboratory',
-    'эксперимент', 'теория', 'theory', 'гипотеза', 'hypothesis', 'данные', 'data', 'анализ', 'analysis',
-    'открытие', 'discovery', 'изобретение', 'invention', 'технология', 'technology', 'ген', 'gene',
-    'днк', 'dna', 'клетка', 'cell', 'вирус', 'virus', 'бактерия', 'bacteria', 'иммунитет', 'immunity',
-    'рак', 'cancer', 'мозг', 'brain', 'нейро', 'neuro', 'планета', 'planet', 'звезда', 'star',
-    'галактика', 'galaxy', 'вселенная', 'universe', 'телескоп', 'telescope', 'марс', 'mars', 'луна', 'moon'
+    'spacex', 'genome', 'vaccine', 'experiment', 'ученый', 'лаборатория', 'эксперимент', 'теория'
   ]},
   misc: { title: 'Разное', emoji: '📰', keywords: [] }
 };
@@ -386,7 +356,7 @@ function openSearch() {
 }
 
 function openSettings() {
-  alert('Настройки:\n• Тёмная тема\n• Без звука\n• Автообновление ленты: 5–6 мин\n• Проверка источников: 15 мин\n• Кэш до 200 новостей на категорию\n• Много источников: рус + англ');
+  alert('Настройки:\n• Тёмная тема\n• Без звука\n• Автообновление ленты: 5–6 мин\n• Проверка источников: 15 мин\n• Кэш до 200 новостей');
 }
 
 function openFavorites() {
@@ -483,7 +453,6 @@ function scheduleFeedRefresh(key) {
   sourceTimer = setInterval(() => { console.log('Проверка источников...'); }, 900000);
 }
 
-// ПОКАЗЫВАЕМ ПО МЕРЕ ПОСТУПЛЕНИЯ + КЭШ ДО 200
 async function loadAllNewsFor(key, silent = false) {
   const list = document.getElementById('newsList');
   if (!silent) list.innerHTML = '<div class="loader">Загружаю новости...</div>';
@@ -493,7 +462,7 @@ async function loadAllNewsFor(key, silent = false) {
   const sources = SOURCES_BY_CAT[key] || SOURCES_BY_CAT.all;
   const cacheKey = 'news_cache_' + key;
 
-  // Показываем кэш сразу, если есть
+  // показываем кэш сразу, если есть
   const cached = localStorage.getItem(cacheKey);
   if (cached) {
     try {
@@ -529,7 +498,6 @@ async function loadAllNewsFor(key, silent = false) {
     }
 
     filtered.sort((a, b) => new Date(b.pub) - new Date(a.pub));
-
     if (filtered.length) {
       renderNewsList(filtered);
       rendered = true;
@@ -546,4 +514,135 @@ async function loadAllNewsFor(key, silent = false) {
       return kws.some(k => t.includes(k));
     });
   }
-  finalItems.sort((a, b) => new Date
+  finalItems.sort((a, b) => new Date(b.pub) - new Date(a.pub));
+
+  if (finalItems.length) {
+    localStorage.setItem(cacheKey, JSON.stringify(finalItems.slice(0, 200)));
+    renderNewsList(finalItems);
+  } else if (!rendered && !cached) {
+    list.innerHTML = '<div class="loader">Новостей не нашлось 😔 Попробуй «Обновить»</div>';
+  }
+
+  document.getElementById('lastUpdate').textContent =
+    'Обновлено: ' + new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+}
+
+async function searchByKeyword(q) {
+  const list = document.getElementById('newsList');
+  list.innerHTML = '<div class="loader">Ищу новости...</div>';
+  let allItems = [];
+  const seen = new Set();
+  const sources = [...SOURCES_BY_CAT.all, ...SOURCES_BY_CAT.games, ...SOURCES_BY_CAT.tech];
+
+  for (const src of sources) {
+    const items = await fetchRSS(src);
+    items.forEach(it => {
+      const title = it.querySelector('title')?.textContent || '';
+      const link = it.querySelector('link')?.textContent || '';
+      if (!title || !link || seen.has(link)) return;
+      if (!title.toLowerCase().includes(q.toLowerCase())) return;
+      seen.add(link);
+      allItems.push({
+        title,
+        link,
+        pub: it.querySelector('pubDate')?.textContent || '',
+        source: getSourceName(src),
+        category: currentKey
+      });
+    });
+  }
+
+  allItems.sort((a, b) => new Date(b.pub) - new Date(a.pub));
+
+  if (allItems.length) {
+    renderNewsList(allItems);
+  } else {
+    list.innerHTML = '<div class="loader">По запросу ничего не нашлось 😔</div>';
+  }
+}
+
+function getSourceName(url) {
+  if (url.includes('lenta')) return 'Лента.ру';
+  if (url.includes('rbc')) return 'РБК';
+  if (url.includes('tass')) return 'ТАСС';
+  if (url.includes('iz.ru')) return 'Известия';
+  if (url.includes('ria')) return 'РИА';
+  if (url.includes('kommersant')) return 'Коммерсант';
+  if (url.includes('gazeta')) return 'Газета.ру';
+  if (url.includes('dtf')) return 'DTF';
+  if (url.includes('shazoo')) return 'Shazoo';
+  if (url.includes('igromania')) return 'Игромания';
+  if (url.includes('polygon')) return 'Polygon';
+  if (url.includes('rockpapershotgun')) return 'RPS';
+  if (url.includes('kotaku')) return 'Kotaku';
+  if (url.includes('pcgamer')) return 'PC Gamer';
+  if (url.includes('eurogamer')) return 'Eurogamer';
+  if (url.includes('ign.com')) return 'IGN';
+  if (url.includes('gamespot')) return 'GameSpot';
+  if (url.includes('hltv')) return 'HLTV';
+  if (url.includes('cybersport')) return 'Cybersport';
+  if (url.includes('habr')) return 'Habr';
+  if (url.includes('3dnews')) return '3DNews';
+  if (url.includes('ixbt')) return 'IXBT';
+  if (url.includes('theverge')) return 'The Verge';
+  if (url.includes('techcrunch')) return 'TechCrunch';
+  if (url.includes('wired')) return 'Wired';
+  if (url.includes('arstechnica')) return 'Ars Technica';
+  if (url.includes('engadget')) return 'Engadget';
+  if (url.includes('bbc')) return 'BBC';
+  if (url.includes('guardian')) return 'Guardian';
+  if (url.includes('aljazeera')) return 'Al Jazeera';
+  if (url.includes('france24')) return 'France24';
+  if (url.includes('sports.ru')) return 'Sports.ru';
+  if (url.includes('championat')) return 'Championat';
+  if (url.includes('autosport')) return 'Autosport';
+  if (url.includes('f1news')) return 'F1News';
+  if (url.includes('bloomberg')) return 'Bloomberg';
+  if (url.includes('dowjones')) return 'WSJ/MarketWatch';
+  if (url.includes('cnbc')) return 'CNBC';
+  if (url.includes('nber')) return 'NBER';
+  if (url.includes('variety')) return 'Variety';
+  if (url.includes('deadline')) return 'Deadline';
+  if (url.includes('hollywoodreporter')) return 'THR';
+  if (url.includes('film.ru')) return 'Film.ru';
+  if (url.includes('kinonews')) return 'Kinonews';
+  if (url.includes('nplus1')) return 'N+1';
+  if (url.includes('indicator')) return 'Indicator';
+  if (url.includes('nature')) return 'Nature';
+  if (url.includes('sciencedaily')) return 'ScienceDaily';
+  if (url.includes('nasa')) return 'NASA';
+  if (url.includes('phys.org')) return 'Phys.org';
+  if (url.includes('vice')) return 'Vice';
+  if (url.includes('socialmediatoday')) return 'SocialMediaToday';
+  if (url.includes('vgtimes')) return 'VGTimes';
+  return 'Новости';
+}
+
+function renderNewsList(items) {
+  const list = document.getElementById('newsList');
+  if (!items.length) return;
+  list.innerHTML = '';
+  items.slice(0, 200).forEach(n => {
+    const cat = CATEGORIES[n.category] || CATEGORIES.misc;
+    const div = document.createElement('div');
+    div.className = 'news-item';
+    div.innerHTML = `
+      <div class="news-source">${cat.emoji} ${cat.title.toUpperCase()} • ${(n.source || 'NEWS').toUpperCase()}</div>
+      <a href="${n.link}" target="_blank">
+        <div class="news-title">${n.title}</div>
+        <div class="news-meta">${n.pub ? new Date(n.pub).toLocaleString('ru-RU') : ''}</div>
+      </a>
+    `;
+    list.appendChild(div);
+  });
+}
+
+function refreshCurrent() {
+  if (currentKey) {
+    document.getElementById('newsList').innerHTML = '<div class="loader">Загружаю новости...</div>';
+    loadAllNewsFor(currentKey);
+  }
+}
+</script>
+</body>
+</html>
