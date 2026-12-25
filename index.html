@@ -160,10 +160,9 @@ const CATEGORIES = {
   'misc': { title: 'Разное', emoji: '📰', queries: ['интересные новости'] }
 };
 
+// Твой Cloudflare Worker
 const PROXIES = [
-  u => `https://api.allorigins.win/get?url=${encodeURIComponent(u)}`,
-  u => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`,
-  u => `https://r.jina.ai/http://news.google.com/rss/search?q=${encodeURIComponent('новости')}&hl=ru&gl=RU&ceid=RU:ru`
+  u => `https://newshub-proxy.kadochnikov-den2011.workers.dev/?url=${encodeURIComponent(u)}`
 ];
 
 let favorites = JSON.parse(localStorage.getItem('news_favorites') || '[]');
@@ -207,7 +206,7 @@ function openSearch() {
   }
 }
 function openSettings() {
-  alert('Настройки:\n• Тёмная тема\n• Без звука\n• Автообновление ленты: 5–6 мин\n• Проверка источников: 15 мин\n• Источники: Google News, РБК, Лента.ру');
+  alert('Настройки:\n• Тёмная тема\n• Без звука\n• Автообновление ленты: 5–6 мин\n• Проверка источников: 15 мин\n• Свой прокси Cloudflare Workers');
 }
 function openFavorites() {
   if (!favorites.length) return alert('Пока нет избранных новостей');
@@ -237,7 +236,7 @@ function renderChips(categoryKey) {
   }
 }
 
-async function fetchWithTimeout(url, ms = 10000) {
+async function fetchWithTimeout(url, ms = 8000) {
   const ctrl = new AbortController();
   const id = setTimeout(() => ctrl.abort(), ms);
   try {
@@ -254,7 +253,7 @@ async function fetchWithTimeout(url, ms = 10000) {
 async function fetchRSS(url) {
   for (const proxy of PROXIES) {
     try {
-      const text = await fetchWithTimeout(proxy(url), 10000);
+      const text = await fetchWithTimeout(proxy(url), 8000);
       let xmlText = text;
       try { const j = JSON.parse(text); xmlText = j.contents; } catch(e) {}
       if (!xmlText || !xmlText.includes('<rss')) continue;
@@ -306,64 +305,78 @@ async function fetchNewsFor(queries, silent = false) {
   const list = document.getElementById('newsList');
   if (!silent) list.innerHTML = '<div class="loader">Загружаю новости...</div>';
 
+  // 1. Кэш — мгновенно
+  const cached = localStorage.getItem('news_cache_' + currentKey);
+  if (cached) {
+    try {
+      const parsed = JSON.parse(cached);
+      if (parsed.length) renderNewsList(parsed);
+    } catch(e) {}
+  }
+
   let allItems = [];
   const seen = new Set();
+  const tasks = [];
 
+  // РБК + Лента.ру параллельно для ленты
+  if (currentKey === 'all') {
+    tasks.push(fetchRSS('https://rssexport.rbc.ru/rbcnews/news/20/full.rss').then(items => {
+      items.slice(0, 8).forEach(it => {
+        const link = it.querySelector('link')?.textContent || '';
+        if (seen.has(link)) return;
+        seen.add(link);
+        allItems.push({
+          title: it.querySelector('title')?.textContent || '',
+          link,
+          pub: it.querySelector('pubDate')?.textContent || '',
+          source: 'РБК',
+          category: 'misc'
+        });
+      });
+    }));
+    tasks.push(fetchRSS('https://lenta.ru/rss/news').then(items => {
+      items.slice(0, 8).forEach(it => {
+        const link = it.querySelector('link')?.textContent || '';
+        if (seen.has(link)) return;
+        seen.add(link);
+        allItems.push({
+          title: it.querySelector('title')?.textContent || '',
+          link,
+          pub: it.querySelector('pubDate')?.textContent || '',
+          source: 'Лента.ру',
+          category: 'misc'
+        });
+      });
+    }));
+  }
+
+  // Google News параллельно
   for (const q of queries) {
     const url = `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=ru&gl=RU&ceid=RU:ru`;
-    const items = await fetchRSS(url);
-    items.forEach(it => {
-      const link = it.querySelector('link')?.textContent || '';
-      if (seen.has(link)) return;
-      seen.add(link);
-      allItems.push({
-        title: it.querySelector('title')?.textContent || '',
-        link,
-        pub: it.querySelector('pubDate')?.textContent || '',
-        source: it.querySelector('source')?.textContent || 'Google News',
-        category: currentKey
+    tasks.push(fetchRSS(url).then(items => {
+      items.forEach(it => {
+        const link = it.querySelector('link')?.textContent || '';
+        if (seen.has(link)) return;
+        seen.add(link);
+        allItems.push({
+          title: it.querySelector('title')?.textContent || '',
+          link,
+          pub: it.querySelector('pubDate')?.textContent || '',
+          source: it.querySelector('source')?.textContent || 'Google News',
+          category: currentKey
+        });
       });
-    });
-    allItems.sort((a, b) => new Date(b.pub) - new Date(a.pub));
-    if (allItems.length) renderNewsList(allItems);
+    }));
   }
 
-  if (currentKey === 'all') {
-    const rbk = await fetchRSS('https://rssexport.rbc.ru/rbcnews/news/20/full.rss');
-    rbk.slice(0, 8).forEach(it => {
-      const link = it.querySelector('link')?.textContent || '';
-      if (seen.has(link)) return;
-      seen.add(link);
-      allItems.push({
-        title: it.querySelector('title')?.textContent || '',
-        link,
-        pub: it.querySelector('pubDate')?.textContent || '',
-        source: 'РБК',
-        category: 'misc'
-      });
-    });
+  await Promise.all(tasks);
+  allItems.sort((a, b) => new Date(b.pub) - new Date(a.pub));
 
-    const lenta = await fetchRSS('https://lenta.ru/rss/news');
-    lenta.slice(0, 8).forEach(it => {
-      const link = it.querySelector('link')?.textContent || '';
-      if (seen.has(link)) return;
-      seen.add(link);
-      allItems.push({
-        title: it.querySelector('title')?.textContent || '',
-        link,
-        pub: it.querySelector('pubDate')?.textContent || '',
-        source: 'Лента.ру',
-        category: 'misc'
-      });
-    });
-
-    allItems.sort((a, b) => new Date(b.pub) - new Date(a.pub));
+  if (allItems.length) {
+    localStorage.setItem('news_cache_' + currentKey, JSON.stringify(allItems.slice(0, 40)));
     renderNewsList(allItems);
-  }
-
-  if (!allItems.length) {
+  } else if (!cached) {
     list.innerHTML = '<div class="loader">Прокси не ответил 😔 Попробуй нажать «Обновить»</div>';
-    return;
   }
 
   document.getElementById('lastUpdate').textContent =
