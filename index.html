@@ -145,22 +145,32 @@
 const tg = window.Telegram.WebApp;
 tg.expand();
 
-const CATEGORIES = {
-  all: { title: 'Лента', emoji: '📰', queries: ['новости России', 'популярное сегодня', 'новости мира'] },
-  popular: { title: 'Популярное', emoji: '🔥', queries: ['популярное сегодня'] },
-  'games': { title: 'Игры', emoji: '🎮', queries: ['видеоигры новости'], sub: ['GTA', 'CS2', 'Minecraft', 'Dota 2', 'Fortnite'] },
-  'politics': { title: 'Политика', emoji: '🏛️', queries: ['политика новости'], sub: ['Россия', 'США', 'Европа', 'Украина', 'Выборы', 'Санкции', 'Китай'] },
-  'tech': { title: 'Технологии', emoji: '💻', queries: ['технологии новости'], sub: ['ChatGPT', 'Midjourney', 'Нейросети', 'Роботы', 'Apple', 'Android', 'Tesla'] },
-  'bloggers': { title: 'Блогеры', emoji: '🌟', queries: ['блогеры новости'], sub: ['MrBeast', 'Влад Бумага', 'Мелстрой', 'Литвин', 'Стримеры'] },
-  'sport': { title: 'Спорт', emoji: '⚽', queries: ['спорт новости'], sub: ['Футбол', 'Хоккей', 'MMA', 'Формула 1'] },
-  'world': { title: 'Мир', emoji: '🌍', queries: ['международные новости'] },
-  'economy': { title: 'Экономика', emoji: '💰', queries: ['экономика новости'], sub: ['Крипто', 'Нефть', 'Курс доллара'] },
-  'cinema': { title: 'Кино', emoji: '🎬', queries: ['кино новости'], sub: ['Марвел', 'Барби', 'Oppenheimer', 'Дюна'] },
-  'science': { title: 'Наука', emoji: '🔬', queries: ['наука новости'], sub: ['Космос', 'Физика', 'Медицина'] },
-  'misc': { title: 'Разное', emoji: '📰', queries: ['интересные новости'] }
+// RSS-источники
+const SOURCES = {
+  lenta: 'https://lenta.ru/rss/news',
+  rbk: 'https://rssexport.rbc.ru/rbcnews/news/20/full.rss',
+  tass: 'https://tass.ru/rss/v2.xml',
+  iz: 'https://iz.ru/xml/rss/all.xml',
+  ria: 'https://ria.ru/export/rss2/archive/index.xml'
 };
 
-// Свой воркер + запасные прокси
+// Ключевые слова для фильтрации по категориям
+const CATEGORIES = {
+  all: { title: 'Лента', emoji: '📰', keywords: [] },
+  popular: { title: 'Популярное', emoji: '🔥', keywords: [] },
+  'games': { title: 'Игры', emoji: '🎮', keywords: ['игр', 'гейм', 'GTA', 'CS2', 'Minecraft', 'Dota', 'Fortnite', 'PlayStation', 'Xbox', 'Steam', 'консол'] },
+  'politics': { title: 'Политика', emoji: '🏛️', keywords: ['политик', 'Россия', 'США', 'Европа', 'Украина', 'выбор', 'санкц', 'Кремл', 'Белый дом', 'Китай'] },
+  'tech': { title: 'Технологии', emoji: '💻', keywords: ['технолог', 'ИИ', 'нейросет', 'ChatGPT', 'Apple', 'Android', 'Tesla', 'робот', 'гаджет'] },
+  'bloggers': { title: 'Блогеры', emoji: '🌟', keywords: ['блогер', 'ютуб', 'стрим', 'MrBeast', 'Бумага', 'Мелстрой', 'тикток'] },
+  'sport': { title: 'Спорт', emoji: '⚽', keywords: ['спорт', 'футбол', 'хоккей', 'MMA', 'Формула', 'теннис', 'баскетбол'] },
+  'world': { title: 'Мир', emoji: '🌍', keywords: ['мир', 'международ', 'глобал', 'Европ', 'США', 'Китай'] },
+  'economy': { title: 'Экономика', emoji: '💰', keywords: ['эконом', 'финанс', 'крипт', 'нефт', 'доллар', 'рубл', 'акци', 'банк'] },
+  'cinema': { title: 'Кино', emoji: '🎬', keywords: ['кино', 'фильм', 'Марвел', 'Оскар', 'сериал', 'премьер'] },
+  'science': { title: 'Наука', emoji: '🔬', keywords: ['наук', 'космос', 'физик', 'медицин', 'исследован', 'открыт'] },
+  'misc': { title: 'Разное', emoji: '📰', keywords: [] }
+};
+
+// Твой воркер + запасные прокси
 const PROXIES = [
   u => `https://newshub-proxy.kadochnikov-den2011.workers.dev/?url=${encodeURIComponent(u)}`,
   u => `https://api.allorigins.win/get?url=${encodeURIComponent(u)}`,
@@ -207,13 +217,12 @@ function openSearch() {
     document.getElementById('newsTitle').textContent = `🔍 Поиск: ${q}`;
     document.getElementById('catChips').innerHTML = '';
     document.getElementById('newsList').innerHTML = '<div class="loader">Загружаю новости...</div>';
-    fetchNewsFor([q], false, 'search_' + q);
-    scheduleFeedRefresh([q]);
+    searchByKeyword(q);
   }
 }
 
 function openSettings() {
-  alert('Настройки:\n• Тёмная тема\n• Без звука\n• Автообновление ленты: 5–6 мин\n• Проверка источников: 15 мин\n• Свой прокси Cloudflare Workers');
+  alert('Настройки:\n• Тёмная тема\n• Без звука\n• Автообновление ленты: 5–6 мин\n• Проверка источников: 15 мин\n• Источники: Лента.ру, РБК, ТАСС, Известия, РИА');
 }
 
 function openFavorites() {
@@ -266,7 +275,7 @@ async function fetchRSS(url) {
       const text = await fetchWithTimeout(proxy(url), 9000);
       let xmlText = text;
       try { const j = JSON.parse(text); xmlText = j.contents; } catch(e) {}
-      if (!xmlText || !xmlText.includes('<rss')) continue;
+      if (!xmlText || !xmlText.includes('<rss') && !xmlText.includes('<feed')) continue;
       const xml = new DOMParser().parseFromString(xmlText, 'text/xml');
       const items = [...xml.querySelectorAll('item')];
       if (items.length) return items;
@@ -286,10 +295,9 @@ async function openCategory(key) {
   document.getElementById('newsScreen').style.display = 'block';
   document.getElementById('newsTitle').textContent = `${cat.emoji} ${cat.title}`;
   renderChips(key);
-  // очищаем экран перед загрузкой
   document.getElementById('newsList').innerHTML = '<div class="loader">Загружаю новости...</div>';
-  await fetchNewsFor(cat.queries, false, key);
-  scheduleFeedRefresh(cat.queries);
+  await loadAllNewsFor(key);
+  scheduleFeedRefresh(key);
 }
 
 async function openSubcategory(categoryKey, subName) {
@@ -298,25 +306,20 @@ async function openSubcategory(categoryKey, subName) {
   document.getElementById('newsTitle').textContent = `${cat.emoji} ${cat.title} — ${subName}`;
   renderChips(categoryKey);
   document.getElementById('newsList').innerHTML = '<div class="loader">Загружаю новости...</div>';
-  const queries = [`${subName} ${cat.queries[0]}`];
-  await fetchNewsFor(queries, false, categoryKey + '_' + subName);
-  scheduleFeedRefresh(queries);
+  await searchByKeyword(subName);
 }
 
-function scheduleFeedRefresh(queries) {
+function scheduleFeedRefresh(key) {
   clearTimers();
   feedTimer = setInterval(() => {
     if (document.getElementById('newsScreen').style.display === 'block') {
-      fetchNewsFor(queries, true, currentKey);
+      loadAllNewsFor(key, true);
     }
   }, 330000);
   sourceTimer = setInterval(() => { console.log('Проверка источников...'); }, 900000);
 }
 
-// cacheKey — отдельный кэш для категории/подкатегории
-async function fetchNewsFor(queries, silent = false, cacheKey = null) {
-  currentQueries = queries;
-  const key = cacheKey || currentKey;
+async function loadAllNewsFor(key, silent = false) {
   const list = document.getElementById('newsList');
   if (!silent) list.innerHTML = '<div class="loader">Загружаю новости...</div>';
 
@@ -324,69 +327,87 @@ async function fetchNewsFor(queries, silent = false, cacheKey = null) {
   const seen = new Set();
   const tasks = [];
 
-  // РБК + Лента.ру — только для общей ленты
-  if (key === 'all') {
-    tasks.push(fetchRSS('https://rssexport.rbc.ru/rbcnews/news/20/full.rss').then(items => {
-      items.slice(0, 8).forEach(it => {
+  for (const src of Object.values(SOURCES)) {
+    tasks.push(fetchRSS(src).then(items => {
+      items.slice(0, 15).forEach(it => {
+        const title = it.querySelector('title')?.textContent || '';
         const link = it.querySelector('link')?.textContent || '';
-        if (seen.has(link)) return;
+        if (!title || !link || seen.has(link)) return;
         seen.add(link);
         allItems.push({
-          title: it.querySelector('title')?.textContent || '',
+          title,
           link,
           pub: it.querySelector('pubDate')?.textContent || '',
-          source: 'РБК',
-          category: 'misc'
-        });
-      });
-    }));
-    tasks.push(fetchRSS('https://lenta.ru/rss/news').then(items => {
-      items.slice(0, 8).forEach(it => {
-        const link = it.querySelector('link')?.textContent || '';
-        if (seen.has(link)) return;
-        seen.add(link);
-        allItems.push({
-          title: it.querySelector('title')?.textContent || '',
-          link,
-          pub: it.querySelector('pubDate')?.textContent || '',
-          source: 'Лента.ру',
-          category: 'misc'
-        });
-      });
-    }));
-  }
-
-  // Google News параллельно
-  for (const q of queries) {
-    const url = `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=ru&gl=RU&ceid=RU:ru`;
-    tasks.push(fetchRSS(url).then(items => {
-      items.forEach(it => {
-        const link = it.querySelector('link')?.textContent || '';
-        if (seen.has(link)) return;
-        seen.add(link);
-        allItems.push({
-          title: it.querySelector('title')?.textContent || '',
-          link,
-          pub: it.querySelector('pubDate')?.textContent || '',
-          source: it.querySelector('source')?.textContent || 'Google News',
-          category: currentKey
+          source: getSourceName(src),
+          category: key
         });
       });
     }));
   }
 
   await Promise.all(tasks);
+
+  // Фильтр по категории (если не all/popular)
+  if (key !== 'all' && key !== 'popular' && CATEGORIES[key].keywords.length) {
+    const kws = CATEGORIES[key].keywords.map(k => k.toLowerCase());
+    allItems = allItems.filter(n => {
+      const t = n.title.toLowerCase();
+      return kws.some(k => t.includes(k));
+    });
+  }
+
   allItems.sort((a, b) => new Date(b.pub) - new Date(a.pub));
 
   if (allItems.length) {
-    localStorage.setItem('news_cache_' + key, JSON.stringify(allItems.slice(0, 40)));
     renderNewsList(allItems);
   } else {
-    list.innerHTML = '<div class="loader">Прокси не ответил 😔 Попробуй нажать «Обновить»</div>';
+    list.innerHTML = '<div class="loader">Новостей не нашлось 😔 Попробуй «Обновить»</div>';
   }
 
   document.getElementById('lastUpdate').textContent =
     'Обновлено: ' + new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+}
+
+async function searchByKeyword(q) {
+  const list = document.getElementById('newsList');
+  list.innerHTML = '<div class="loader">Ищу новости...</div>';
+  let allItems = [];
+  const seen = new Set();
+
+  for (const src of Object.values(SOURCES)) {
+    const items = await fetchRSS(src);
+    items.forEach(it => {
+      const title = it.querySelector('title')?.textContent || '';
+      const link = it.querySelector('link')?.textContent || '';
+      if (!title || !link || seen.has(link)) return;
+      if (!title.toLowerCase().includes(q.toLowerCase())) return;
+      seen.add(link);
+      allItems.push({
+        title,
+        link,
+        pub: it.querySelector('pubDate')?.textContent || '',
+        source: getSourceName(src),
+        category: currentKey
+      });
+    });
+  }
+
+  allItems.sort((a, b) => new Date(b.pub) - new Date(a.pub));
+
+  if (allItems.length) {
+    renderNewsList(allItems);
+  } else {
+    list.innerHTML = '<div class="loader">По запросу ничего не нашлось 😔</div>';
+  }
+}
+
+function getSourceName(url) {
+  if (url.includes('lenta')) return 'Лента.ру';
+  if (url.includes('rbc')) return 'РБК';
+  if (url.includes('tass')) return 'ТАСС';
+  if (url.includes('iz')) return 'Известия';
+  if (url.includes('ria')) return 'РИА';
+  return 'Новости';
 }
 
 function renderNewsList(items) {
@@ -409,9 +430,9 @@ function renderNewsList(items) {
 }
 
 function refreshCurrent() {
-  if (currentQueries.length) {
+  if (currentKey) {
     document.getElementById('newsList').innerHTML = '<div class="loader">Загружаю новости...</div>';
-    fetchNewsFor(currentQueries, false, currentKey);
+    loadAllNewsFor(currentKey);
   }
 }
 </script>
