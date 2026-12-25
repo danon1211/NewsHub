@@ -145,32 +145,122 @@
 const tg = window.Telegram.WebApp;
 tg.expand();
 
-// RSS-источники
-const SOURCES = {
-  lenta: 'https://lenta.ru/rss/news',
-  rbk: 'https://rssexport.rbc.ru/rbcnews/news/20/full.rss',
-  tass: 'https://tass.ru/rss/v2.xml',
-  iz: 'https://iz.ru/xml/rss/all.xml',
-  ria: 'https://ria.ru/export/rss2/archive/index.xml'
+// ==== ИСТОЧНИКИ ПО КАТЕГОРИЯМ ====
+const SOURCES_BY_CAT = {
+  all: [
+    'https://lenta.ru/rss/news',
+    'https://rssexport.rbc.ru/rbcnews/news/30/full.rss',
+    'https://tass.ru/rss/v2.xml',
+    'https://iz.ru/xml/rss/all.xml',
+    'https://ria.ru/export/rss2/archive/index.xml'
+  ],
+  popular: [
+    'https://lenta.ru/rss/news',
+    'https://rssexport.rbc.ru/rbcnews/news/30/full.rss',
+    'https://www.gazeta.ru/export/rss/first.xml'
+  ],
+  games: [
+    'https://dtf.ru/rss',
+    'https://shazoo.ru/feed/rss',
+    'https://www.igromania.ru/rss/news.xml',
+    'https://vgtimes.ru/rss.xml',
+    'https://ixbt.games/export/rss.xml',
+    'https://www.polygon.com/rss/index.xml',
+    'https://www.rockpapershotgun.com/feed',
+    'https://kotaku.com/feed',
+    'https://www.pcgamer.com/rss/',
+    'https://www.eurogamer.net/feed',
+    'https://www.ign.com/rss/v2/articles/feed',
+    'https://www.gamespot.com/feeds/mashup/',
+    'https://www.hltv.org/rss/news',
+    'https://www.cybersport.ru/rss/materials'
+  ],
+  politics: [
+    'https://feeds.bbci.co.uk/news/politics/rss.xml',
+    'https://feeds.bbci.co.uk/news/world/rss.xml',
+    'https://www.theguardian.com/politics/rss',
+    'https://www.aljazeera.com/xml/rss/all.xml',
+    'https://www.france24.com/en/rss'
+  ],
+  tech: [
+    'https://habr.com/ru/rss/all/all/',
+    'https://3dnews.ru/news/rss/',
+    'https://www.ixbt.com/export/news.rss',
+    'https://www.theverge.com/rss/index.xml',
+    'https://techcrunch.com/feed/',
+    'https://www.wired.com/feed/rss',
+    'https://feeds.arstechnica.com/arstechnica/index',
+    'https://www.engadget.com/rss.xml'
+  ],
+  bloggers: [
+    'https://www.socialmediatoday.com/feeds/news/'
+  ],
+  sport: [
+    'https://www.sports.ru/rss/all_news.xml',
+    'https://www.sports.ru/rss/topnews.xml',
+    'https://www.championat.com/rss/news/',
+    'https://www.championat.com/rss/news/football/',
+    'https://www.championat.com/rss/news/hockey/',
+    'https://www.championat.com/rss/news/tennis/',
+    'https://autosport.com.ru/rss/all.xml',
+    'https://feeds.bbci.co.uk/sport/football/rss.xml',
+    'https://feeds.bbci.co.uk/sport/tennis/rss.xml',
+    'https://www.f1news.ru/export/news.xml'
+  ],
+  world: [
+    'https://feeds.bbci.co.uk/news/world/rss.xml',
+    'https://www.theguardian.com/world/rss',
+    'https://www.aljazeera.com/xml/rss/all.xml',
+    'https://www.france24.com/en/rss'
+  ],
+  economy: [
+    'https://rssexport.rbc.ru/rbcnews/news/30/full.rss',
+    'https://www.kommersant.ru/RSS/news.xml',
+    'https://feeds.bbci.co.uk/news/business/rss.xml',
+    'https://feeds.bloomberg.com/markets/news.rss',
+    'https://feeds.content.dowjones.io/public/rss/RSSMarketsMain',
+    'https://feeds.content.dowjones.io/public/rss/mw_topstories',
+    'https://www.theguardian.com/business/economics/rss',
+    'https://www.cnbc.com/id/100003114/device/rss/rss.html',
+    'https://back.nber.org/rss/newefg.xml'
+  ],
+  cinema: [
+    'https://www.film.ru/rss',
+    'https://www.kinonews.ru/rss/',
+    'https://variety.com/feed/',
+    'https://deadline.com/feed/',
+    'https://www.hollywoodreporter.com/feed/'
+  ],
+  science: [
+    'https://nplus1.ru/rss',
+    'https://indicator.ru/rss',
+    'https://www.nature.com/nature.rss',
+    'https://www.sciencedaily.com/rss/all.xml',
+    'https://www.nasa.gov/news-release/feed/',
+    'https://phys.org/rss-feed/'
+  ],
+  misc: [
+    'https://www.vice.com/feed',
+    'https://lenta.ru/rss/news'
+  ]
 };
 
-// Ключевые слова для фильтрации по категориям
+// Ключевые слова для фильтрации (рус + англ)
 const CATEGORIES = {
   all: { title: 'Лента', emoji: '📰', keywords: [] },
   popular: { title: 'Популярное', emoji: '🔥', keywords: [] },
-  'games': { title: 'Игры', emoji: '🎮', keywords: ['игр', 'гейм', 'GTA', 'CS2', 'Minecraft', 'Dota', 'Fortnite', 'PlayStation', 'Xbox', 'Steam', 'консол'] },
-  'politics': { title: 'Политика', emoji: '🏛️', keywords: ['политик', 'Россия', 'США', 'Европа', 'Украина', 'выбор', 'санкц', 'Кремл', 'Белый дом', 'Китай'] },
-  'tech': { title: 'Технологии', emoji: '💻', keywords: ['технолог', 'ИИ', 'нейросет', 'ChatGPT', 'Apple', 'Android', 'Tesla', 'робот', 'гаджет'] },
-  'bloggers': { title: 'Блогеры', emoji: '🌟', keywords: ['блогер', 'ютуб', 'стрим', 'MrBeast', 'Бумага', 'Мелстрой', 'тикток'] },
-  'sport': { title: 'Спорт', emoji: '⚽', keywords: ['спорт', 'футбол', 'хоккей', 'MMA', 'Формула', 'теннис', 'баскетбол'] },
-  'world': { title: 'Мир', emoji: '🌍', keywords: ['мир', 'международ', 'глобал', 'Европ', 'США', 'Китай'] },
-  'economy': { title: 'Экономика', emoji: '💰', keywords: ['эконом', 'финанс', 'крипт', 'нефт', 'доллар', 'рубл', 'акци', 'банк'] },
-  'cinema': { title: 'Кино', emoji: '🎬', keywords: ['кино', 'фильм', 'Марвел', 'Оскар', 'сериал', 'премьер'] },
-  'science': { title: 'Наука', emoji: '🔬', keywords: ['наук', 'космос', 'физик', 'медицин', 'исследован', 'открыт'] },
-  'misc': { title: 'Разное', emoji: '📰', keywords: [] }
+  games: { title: 'Игры', emoji: '🎮', keywords: ['игр', 'гейм', 'GTA', 'CS2', 'Minecraft', 'Dota', 'Fortnite', 'PlayStation', 'Xbox', 'Steam', 'консол', 'game', 'gaming', 'esports', 'twitch'] },
+  politics: { title: 'Политика', emoji: '🏛️', keywords: ['политик', 'Россия', 'США', 'Европа', 'Украина', 'выбор', 'санкц', 'Кремл', 'Китай', 'politics', 'election', 'sanctions', 'government', 'president'] },
+  tech: { title: 'Технологии', emoji: '💻', keywords: ['технолог', 'ИИ', 'нейросет', 'ChatGPT', 'Apple', 'Android', 'Tesla', 'робот', 'гаджет', 'tech', 'AI', 'gadget', 'software', 'hardware'] },
+  bloggers: { title: 'Блогеры', emoji: '🌟', keywords: ['блогер', 'ютуб', 'стрим', 'MrBeast', 'Бумага', 'Мелстрой', 'тикток', 'blogger', 'youtuber', 'streamer', 'influencer', 'tiktok'] },
+  sport: { title: 'Спорт', emoji: '⚽', keywords: ['спорт', 'футбол', 'хоккей', 'MMA', 'Формула', 'теннис', 'баскетбол', 'sport', 'football', 'hockey', 'tennis', 'boxing', 'formula'] },
+  world: { title: 'Мир', emoji: '🌍', keywords: ['мир', 'международ', 'глобал', 'Европ', 'США', 'Китай', 'world', 'international', 'global', 'europe', 'asia'] },
+  economy: { title: 'Экономика', emoji: '💰', keywords: ['эконом', 'финанс', 'крипт', 'нефт', 'доллар', 'рубл', 'акци', 'банк', 'economy', 'finance', 'crypto', 'market', 'stock', 'business'] },
+  cinema: { title: 'Кино', emoji: '🎬', keywords: ['кино', 'фильм', 'Марвел', 'Оскар', 'сериал', 'премьер', 'movie', 'film', 'cinema', 'series', 'oscar', 'netflix'] },
+  science: { title: 'Наука', emoji: '🔬', keywords: ['наук', 'космос', 'физик', 'медицин', 'исследован', 'открыт', 'science', 'research', 'space', 'physics', 'medicine'] },
+  misc: { title: 'Разное', emoji: '📰', keywords: [] }
 };
 
-// Твой воркер + запасные прокси
 const PROXIES = [
   u => `https://newshub-proxy.kadochnikov-den2011.workers.dev/?url=${encodeURIComponent(u)}`,
   u => `https://api.allorigins.win/get?url=${encodeURIComponent(u)}`,
@@ -222,7 +312,7 @@ function openSearch() {
 }
 
 function openSettings() {
-  alert('Настройки:\n• Тёмная тема\n• Без звука\n• Автообновление ленты: 5–6 мин\n• Проверка источников: 15 мин\n• Источники: Лента.ру, РБК, ТАСС, Известия, РИА');
+  alert('Настройки:\n• Тёмная тема\n• Без звука\n• Автообновление ленты: 5–6 мин\n• Проверка источников: 15 мин\n• Много источников: рус + англ');
 }
 
 function openFavorites() {
@@ -244,6 +334,7 @@ function renderChips(categoryKey) {
   allChip.textContent = 'Все';
   allChip.onclick = () => openCategory(categoryKey);
   chips.appendChild(allChip);
+  // подкатегории, если есть
   if (cat.sub) {
     cat.sub.forEach(sub => {
       const c = document.createElement('div');
@@ -275,7 +366,7 @@ async function fetchRSS(url) {
       const text = await fetchWithTimeout(proxy(url), 9000);
       let xmlText = text;
       try { const j = JSON.parse(text); xmlText = j.contents; } catch(e) {}
-      if (!xmlText || !xmlText.includes('<rss') && !xmlText.includes('<feed')) continue;
+      if (!xmlText || (!xmlText.includes('<rss') && !xmlText.includes('<feed'))) continue;
       const xml = new DOMParser().parseFromString(xmlText, 'text/xml');
       const items = [...xml.querySelectorAll('item')];
       if (items.length) return items;
@@ -326,10 +417,11 @@ async function loadAllNewsFor(key, silent = false) {
   let allItems = [];
   const seen = new Set();
   const tasks = [];
+  const sources = SOURCES_BY_CAT[key] || SOURCES_BY_CAT.all;
 
-  for (const src of Object.values(SOURCES)) {
+  for (const src of sources) {
     tasks.push(fetchRSS(src).then(items => {
-      items.slice(0, 15).forEach(it => {
+      items.slice(0, 12).forEach(it => {
         const title = it.querySelector('title')?.textContent || '';
         const link = it.querySelector('link')?.textContent || '';
         if (!title || !link || seen.has(link)) return;
@@ -347,7 +439,6 @@ async function loadAllNewsFor(key, silent = false) {
 
   await Promise.all(tasks);
 
-  // Фильтр по категории (если не all/popular)
   if (key !== 'all' && key !== 'popular' && CATEGORIES[key].keywords.length) {
     const kws = CATEGORIES[key].keywords.map(k => k.toLowerCase());
     allItems = allItems.filter(n => {
@@ -373,8 +464,9 @@ async function searchByKeyword(q) {
   list.innerHTML = '<div class="loader">Ищу новости...</div>';
   let allItems = [];
   const seen = new Set();
+  const sources = [...SOURCES_BY_CAT.all, ...SOURCES_BY_CAT.games, ...SOURCES_BY_CAT.tech];
 
-  for (const src of Object.values(SOURCES)) {
+  for (const src of sources) {
     const items = await fetchRSS(src);
     items.forEach(it => {
       const title = it.querySelector('title')?.textContent || '';
@@ -405,8 +497,56 @@ function getSourceName(url) {
   if (url.includes('lenta')) return 'Лента.ру';
   if (url.includes('rbc')) return 'РБК';
   if (url.includes('tass')) return 'ТАСС';
-  if (url.includes('iz')) return 'Известия';
+  if (url.includes('iz.ru')) return 'Известия';
   if (url.includes('ria')) return 'РИА';
+  if (url.includes('kommersant')) return 'Коммерсант';
+  if (url.includes('gazeta')) return 'Газета.ру';
+  if (url.includes('dtf')) return 'DTF';
+  if (url.includes('shazoo')) return 'Shazoo';
+  if (url.includes('igromania')) return 'Игромания';
+  if (url.includes('polygon')) return 'Polygon';
+  if (url.includes('rockpapershotgun')) return 'RPS';
+  if (url.includes('kotaku')) return 'Kotaku';
+  if (url.includes('pcgamer')) return 'PC Gamer';
+  if (url.includes('eurogamer')) return 'Eurogamer';
+  if (url.includes('ign.com')) return 'IGN';
+  if (url.includes('gamespot')) return 'GameSpot';
+  if (url.includes('hltv')) return 'HLTV';
+  if (url.includes('cybersport')) return 'Cybersport';
+  if (url.includes('habr')) return 'Habr';
+  if (url.includes('3dnews')) return '3DNews';
+  if (url.includes('ixbt')) return 'IXBT';
+  if (url.includes('theverge')) return 'The Verge';
+  if (url.includes('techcrunch')) return 'TechCrunch';
+  if (url.includes('wired')) return 'Wired';
+  if (url.includes('arstechnica')) return 'Ars Technica';
+  if (url.includes('engadget')) return 'Engadget';
+  if (url.includes('bbc')) return 'BBC';
+  if (url.includes('guardian')) return 'Guardian';
+  if (url.includes('aljazeera')) return 'Al Jazeera';
+  if (url.includes('france24')) return 'France24';
+  if (url.includes('sports.ru')) return 'Sports.ru';
+  if (url.includes('championat')) return 'Championat';
+  if (url.includes('autosport')) return 'Autosport';
+  if (url.includes('f1news')) return 'F1News';
+  if (url.includes('bloomberg')) return 'Bloomberg';
+  if (url.includes('dowjones')) return 'WSJ/MarketWatch';
+  if (url.includes('cnbc')) return 'CNBC';
+  if (url.includes('nber')) return 'NBER';
+  if (url.includes('variety')) return 'Variety';
+  if (url.includes('deadline')) return 'Deadline';
+  if (url.includes('hollywoodreporter')) return 'THR';
+  if (url.includes('film.ru')) return 'Film.ru';
+  if (url.includes('kinonews')) return 'Kinonews';
+  if (url.includes('nplus1')) return 'N+1';
+  if (url.includes('indicator')) return 'Indicator';
+  if (url.includes('nature')) return 'Nature';
+  if (url.includes('sciencedaily')) return 'ScienceDaily';
+  if (url.includes('nasa')) return 'NASA';
+  if (url.includes('phys.org')) return 'Phys.org';
+  if (url.includes('vice')) return 'Vice';
+  if (url.includes('socialmediatoday')) return 'SocialMediaToday';
+  if (url.includes('vgtimes')) return 'VGTimes';
   return 'Новости';
 }
 
@@ -414,7 +554,7 @@ function renderNewsList(items) {
   const list = document.getElementById('newsList');
   if (!items.length) return;
   list.innerHTML = '';
-  items.slice(0, 40).forEach(n => {
+  items.slice(0, 50).forEach(n => {
     const cat = CATEGORIES[n.category] || CATEGORIES.misc;
     const div = document.createElement('div');
     div.className = 'news-item';
