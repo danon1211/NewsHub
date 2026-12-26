@@ -244,12 +244,33 @@ if (savedTheme !== 'black') document.body.classList.add('theme-' + savedTheme);
 const WORKER_BASE = 'https://newshub-proxy.kadochnikov-den2011.workers.dev';
 const MAX_AGE_SITE = 24 * 60 * 60 * 1000;
 const MAX_AGE_TG = 2 * 24 * 60 * 60 * 1000;
-const MAX_AGE_POLITICS_ECONOMY = 3 * 24 * 60 * 60 * 1000; // 3 дня для политики и экономики
+const MAX_AGE_PRIORITY = 3 * 24 * 60 * 60 * 1000; // 3 дня для политики, экономики, игр
 
 const SOURCES_BY_CAT = {
   all: ['https://lenta.ru/rss','https://rssexport.rbc.ru/rbcnews/news/30/full.rss','https://tass.ru/rss/v2.xml','https://iz.ru/xml/rss/all.xml','https://ria.ru/export/rss2/archive/index.xml'],
   popular: ['https://lenta.ru/rss','https://rssexport.rbc.ru/rbcnews/news/30/full.rss','https://www.gazeta.ru/export/rss/first.xml'],
-  games: ['https://dtf.ru/rss','https://shazoo.ru/feed/rss','https://www.igromania.ru/rss/news.xml','https://vgtimes.ru/rss.xml','https://ixbt.games/export/rss.xml','https://www.polygon.com/rss/index.xml','https://www.rockpapershotgun.com/feed','https://kotaku.com/feed','https://www.pcgamer.com/rss/','https://www.eurogamer.net/feed','https://www.ign.com/rss/v2/articles/feed','https://www.gamespot.com/feeds/mashup/','https://www.hltv.org/rss/news','https://www.cybersport.ru/rss/materials'],
+  games: [
+    'https://stopgame.ru/rss/rss_news.xml',
+    'https://www.igromania.ru/rss/news.xml',
+    'https://ixbt.games/export/rss.xml',
+    'https://shazoo.ru/feed/rss',
+    'https://vgtimes.ru/rss.xml',
+    'https://dtf.ru/rss/all',
+    // Telegram-каналы (через ?tg=)
+    'TG:stopgamenews', 'TG:igromania', 'TG:ixbtgames', 'TG:dtf', 'TG:vgtimes',
+    'TG:remedia', 'TG:cb_games', 'TG:igmtv', 'TG:stopgameru',
+    'TG:official_mirtankovru', 'TG:warface_official', 'TG:valorant_info',
+    // англоязычные
+    'https://www.polygon.com/rss/index.xml',
+    'https://www.rockpapershotgun.com/feed',
+    'https://kotaku.com/feed',
+    'https://www.pcgamer.com/rss/',
+    'https://www.eurogamer.net/feed',
+    'https://www.ign.com/rss/v2/articles/feed',
+    'https://www.gamespot.com/feeds/mashup/',
+    'https://www.hltv.org/rss/news',
+    'https://www.cybersport.ru/rss/materials'
+  ],
   politics: [
     'https://rssexport.rbc.ru/rbcnews/news/30/full.rss',
     'https://www.kommersant.ru/RSS/main.xml',
@@ -317,7 +338,7 @@ const SOURCES_BY_CAT = {
 const CATEGORIES = {
   all: { title: 'Лента', emoji: '📰', keywords: [] },
   popular: { title: 'Популярное', emoji: '🔥', keywords: [] },
-  games: { title: 'Игры', emoji: '🎮', keywords: ['игр','гейм','GTA','CS2','Minecraft','Dota','Fortnite','PlayStation','Xbox','Steam','консол','game','gaming','esports','twitch','киберспорт','релиз','патч'] },
+  games: { title: 'Игры', emoji: '🎮', keywords: ['игр','гейм','GTA','CS2','Minecraft','Dota','Fortnite','PlayStation','Xbox','Steam','консол','game','gaming','esports','twitch','киберспорт','релиз','патч','обновление','dlc','трейлер'] },
   politics: { title: 'Политика', emoji: '🏛️', keywords: ['политик','Россия','США','Европа','Украина','выбор','санкц','Кремл','Китай','politics','election','sanctions','government','president','parliament','minister','war','peace'] },
   tech: { title: 'Технологии', emoji: '💻', keywords: ['технолог','ИИ','нейросет','ChatGPT','Apple','Android','Tesla','робот','гаджет','tech','AI','gadget','software','hardware','google','microsoft','openai','нейрон'] },
   bloggers: { title: 'Блогеры', emoji: '🌟', keywords: ['блогер','ютуб','стрим','MrBeast','Бумага','Мелстрой','тикток','blogger','youtuber','streamer','influencer','tiktok','vlog','влог','shorts','reels','twitch','стример','киберспорт','cybersport'] },
@@ -427,37 +448,37 @@ async function searchByKeyword(q, categoryKey = 'all') {
 
   let rendered = false;
 
-  const tasks = sources.map(src => fetchRSS(src, 4000).then(items => {
-    items.forEach(it => {
-      const title = it.querySelector('title')?.textContent || '';
-      const desc = it.querySelector('description')?.textContent || '';
-      const link = it.querySelector('link')?.textContent || '';
-      const pub = it.querySelector('pubDate')?.textContent || '';
-      if (!title || !link || seen.has(link)) return;
-      if (pub && (now - new Date(pub).getTime() > MAX_AGE_SITE)) return;
-      const haystack = (title + ' ' + desc).toLowerCase();
-      if (!haystack.includes(query)) return;
-      seen.add(link);
-      allItems.push({ title, link, pub, source: getSourceName(src), category: categoryKey || 'misc' });
-      if (!rendered) { rendered = true; list.innerHTML = ''; }
-      renderSearchItem(allItems[allItems.length - 1], list);
-    });
-  }));
-
-  if (categoryKey === 'bloggers') {
-    tasks.push(fetchTG('streaminside').then(items => {
-      items.forEach(it => {
-        if (seen.has(it.link)) return;
-        if (it.pub && (now - new Date(it.pub).getTime() > MAX_AGE_TG)) return;
-        const haystack = (it.title || '').toLowerCase();
-        if (!haystack.includes(query)) return;
-        seen.add(it.link);
-        allItems.push({ ...it, category: 'bloggers' });
-        if (!rendered) { rendered = true; list.innerHTML = ''; }
-        renderSearchItem(it, list);
+  const tasks = sources.map(src => {
+    if (src.startsWith('TG:')) {
+      return fetchTG(src.slice(3)).then(items => {
+        items.forEach(it => {
+          if (seen.has(it.link)) return;
+          const haystack = (it.title || '').toLowerCase();
+          if (!haystack.includes(query)) return;
+          seen.add(it.link);
+          allItems.push({ ...it, category: categoryKey || 'misc' });
+          if (!rendered) { rendered = true; list.innerHTML = ''; }
+          renderSearchItem(allItems[allItems.length - 1], list);
+        });
       });
-    }));
-  }
+    }
+    return fetchRSS(src, 4000).then(items => {
+      items.forEach(it => {
+        const title = it.querySelector('title')?.textContent || '';
+        const desc = it.querySelector('description')?.textContent || '';
+        const link = it.querySelector('link')?.textContent || '';
+        const pub = it.querySelector('pubDate')?.textContent || '';
+        if (!title || !link || seen.has(link)) return;
+        if (pub && (now - new Date(pub).getTime() > MAX_AGE_SITE)) return;
+        const haystack = (title + ' ' + desc).toLowerCase();
+        if (!haystack.includes(query)) return;
+        seen.add(link);
+        allItems.push({ title, link, pub, source: getSourceName(src), category: categoryKey || 'misc' });
+        if (!rendered) { rendered = true; list.innerHTML = ''; }
+        renderSearchItem(allItems[allItems.length - 1], list);
+      });
+    });
+  });
 
   await Promise.all(tasks);
 
@@ -531,7 +552,7 @@ async function renderSearchItem(n, list) {
 }
 
 function openSettings() {
-  alert('Настройки:\n• Тёмная / светлая / голубая тема\n• Без звука\n• Мониторинг источников: 30 сек\n• Появление новостей: 1 мин\n• Сайты: не старше 1 дня\n• Telegram: не старше 2 дней\n• Политика/Экономика: не старше 3 дней\n• Приоритет русских источников\n• Перевод страниц через translate.goog');
+  alert('Настройки:\n• Тёмная / светлая / голубая тема\n• Без звука\n• Мониторинг источников: 30 сек\n• Появление новостей: 1 мин\n• Сайты: не старше 1 дня\n• Telegram: не старше 2 дней\n• Политика/Экономика/Игры: не старше 3 дней + приоритет русских\n• Перевод страниц через translate.goog');
 }
 
 function openFavorites() {
@@ -669,8 +690,7 @@ async function openSubcategory(categoryKey, subName) {
 
 function scheduleFeedRefresh(key) {
   clearTimers();
-  // Для политики и экономики — обновление каждые 30 секунд
-  const interval = (key === 'politics' || key === 'economy') ? 30000 : 60000;
+  const interval = (key === 'politics' || key === 'economy' || key === 'games') ? 30000 : 60000;
   feedTimer = setInterval(() => {
     if (document.getElementById('newsScreen').style.display === 'block') {
       loadAllNewsFor(key, true);
@@ -693,7 +713,7 @@ async function fetchTG(channel) {
         title: d.title || (d.text ? d.text.slice(0, 100) : ''),
         link: d.link || `https://t.me/${channel}`,
         pub: d.pub || new Date().toISOString(),
-        source: 'Telegram • STREAM INSIDE'
+        source: 'Telegram • ' + channel.toUpperCase()
       }));
     }
     return [];
@@ -714,11 +734,11 @@ async function fetchHTMLSite(siteUrl) {
   }
 }
 
-// Приоритет русских (кириллица) для политики и экономики
+// Приоритет русских (кириллица) для политики, экономики, игр
 function sortItems(items, key) {
   const isRussian = (title) => /[а-яё]/i.test(title || '');
   return items.sort((a, b) => {
-    if (key === 'politics' || key === 'economy') {
+    if (key === 'politics' || key === 'economy' || key === 'games') {
       const aRus = isRussian(a.title) ? 1 : 0;
       const bRus = isRussian(b.title) ? 1 : 0;
       if (aRus !== bRus) return bRus - aRus;
@@ -737,7 +757,7 @@ async function loadAllNewsFor(key, silent = false) {
   const sources = SOURCES_BY_CAT[key] || SOURCES_BY_CAT.all;
   const cacheKey = 'news_cache_' + key;
   const now = Date.now();
-  const maxAge = (key === 'politics' || key === 'economy') ? MAX_AGE_POLITICS_ECONOMY : MAX_AGE_SITE;
+  const maxAge = (key === 'politics' || key === 'economy' || key === 'games') ? MAX_AGE_PRIORITY : MAX_AGE_SITE;
 
   const cached = localStorage.getItem(cacheKey);
   if (cached) {
@@ -749,26 +769,50 @@ async function loadAllNewsFor(key, silent = false) {
 
   let rendered = false;
 
-  const tasks = sources.map(src => fetchRSS(src, 5000).then(items => {
-    if (key !== currentKey) return;
-    items.forEach(it => {
-      const title = it.querySelector('title')?.textContent || '';
-      const link = it.querySelector('link')?.textContent || '';
-      const pub = it.querySelector('pubDate')?.textContent || '';
-      if (!title || !link || seen.has(link)) return;
-      if (pub && (now - new Date(pub).getTime() > maxAge)) return;
-      seen.add(link);
-      allItems.push({ title, link, pub, source: getSourceName(src), category: key });
-    });
-
-    let filtered = allItems;
-    if (key !== 'all' && key !== 'popular' && CATEGORIES[key].keywords.length) {
-      const kws = CATEGORIES[key].keywords.map(k => k.toLowerCase());
-      filtered = allItems.filter(n => kws.some(k => n.title.toLowerCase().includes(k)));
+  const tasks = sources.map(src => {
+    if (src.startsWith('TG:')) {
+      const channel = src.slice(3);
+      return fetchTG(channel).then(items => {
+        if (key !== currentKey) return;
+        items.forEach(it => {
+          if (seen.has(it.link)) return;
+          if (it.pub && (now - new Date(it.pub).getTime() > MAX_AGE_TG)) return;
+          seen.add(it.link);
+          allItems.push({ ...it, category: key });
+        });
+        if (allItems.length && key === currentKey) {
+          let filtered = allItems;
+          if (key !== 'all' && key !== 'popular' && CATEGORIES[key].keywords.length) {
+            const kws = CATEGORIES[key].keywords.map(k => k.toLowerCase());
+            filtered = allItems.filter(n => kws.some(k => n.title.toLowerCase().includes(k)));
+          }
+          filtered = sortItems(filtered, key);
+          renderNewsList(filtered);
+          rendered = true;
+        }
+      });
     }
-    filtered = sortItems(filtered, key);
-    if (filtered.length && key === currentKey) { renderNewsList(filtered); rendered = true; }
-  }));
+    return fetchRSS(src, 5000).then(items => {
+      if (key !== currentKey) return;
+      items.forEach(it => {
+        const title = it.querySelector('title')?.textContent || '';
+        const link = it.querySelector('link')?.textContent || '';
+        const pub = it.querySelector('pubDate')?.textContent || '';
+        if (!title || !link || seen.has(link)) return;
+        if (pub && (now - new Date(pub).getTime() > maxAge)) return;
+        seen.add(link);
+        allItems.push({ title, link, pub, source: getSourceName(src), category: key });
+      });
+
+      let filtered = allItems;
+      if (key !== 'all' && key !== 'popular' && CATEGORIES[key].keywords.length) {
+        const kws = CATEGORIES[key].keywords.map(k => k.toLowerCase());
+        filtered = allItems.filter(n => kws.some(k => n.title.toLowerCase().includes(k)));
+      }
+      filtered = sortItems(filtered, key);
+      if (filtered.length && key === currentKey) { renderNewsList(filtered); rendered = true; }
+    });
+  });
 
   if (key === 'bloggers') {
     tasks.push(fetchTG('streaminside').then(items => {
@@ -852,9 +896,11 @@ function getSourceName(url) {
   if (url.includes('finmarket')) return 'Финмаркет';
   if (url.includes('finam')) return 'Финам';
   if (url.includes('cbr.ru')) return 'ЦБ РФ';
+  if (url.includes('stopgame')) return 'StopGame';
   if (url.includes('dtf')) return 'DTF';
   if (url.includes('shazoo')) return 'Shazoo';
   if (url.includes('igromania')) return 'Игромания';
+  if (url.includes('vgtimes')) return 'VGTimes';
   if (url.includes('polygon')) return 'Polygon';
   if (url.includes('rockpapershotgun')) return 'RPS';
   if (url.includes('kotaku')) return 'Kotaku';
@@ -897,7 +943,6 @@ function getSourceName(url) {
   if (url.includes('phys.org')) return 'Phys.org';
   if (url.includes('vice')) return 'Vice';
   if (url.includes('socialmediatoday')) return 'SocialMediaToday';
-  if (url.includes('vgtimes')) return 'VGTimes';
   return 'Новости';
 }
 
