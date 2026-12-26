@@ -105,6 +105,19 @@
   .cat-item span { color: #888; font-size: 18px; }
   .status-bar { display: flex; justify-content: space-between; font-size: 11px; color: #666; margin-top: 10px; }
   .refresh-btn { background: none; border: none; color: #aaa; font-size: 12px; cursor: pointer; text-decoration: underline; }
+
+  .search-screen { display: none; }
+  .search-box { display: flex; gap: 8px; margin-bottom: 12px; }
+  .search-box input {
+    flex: 1; padding: 12px 14px; border-radius: 14px;
+    border: 1px solid #333336; background: #101012; color: #fff;
+    font-size: 15px; outline: none;
+  }
+  .search-box input:focus { border-color: #555; }
+  .search-go {
+    padding: 12px 16px; border-radius: 14px; border: none;
+    background: #fff; color: #000; font-weight: 700; cursor: pointer;
+  }
 </style>
 </head>
 <body>
@@ -154,6 +167,22 @@
     <div class="news-header-title">Категории</div>
   </div>
   <div id="catList" class="cat-list"></div>
+</div>
+
+<div id="searchScreen" class="news-screen">
+  <div class="news-header">
+    <button class="back-btn" onclick="backHome()">←</button>
+    <div class="news-header-title">Поиск</div>
+  </div>
+  <div class="search-box">
+    <input id="searchInput" type="text" placeholder="Введи тему для поиска..." />
+    <button class="search-go" onclick="doSearch()">Найти</button>
+  </div>
+  <div id="searchCatChips" class="cat-chips"></div>
+  <div id="searchNewsList" class="news-list"></div>
+  <div class="status-bar">
+    <div id="searchStatus">Выбери категорию и введи запрос</div>
+  </div>
 </div>
 
 <script>
@@ -291,6 +320,7 @@ let favorites = JSON.parse(localStorage.getItem('news_favorites') || '[]');
 let currentKey = 'all';
 let currentQueries = [];
 let feedTimer = null, sourceTimer = null;
+let searchCategory = 'all';
 
 function backHome() {
   document.querySelectorAll('.news-screen').forEach(s => s.style.display = 'none');
@@ -319,16 +349,100 @@ function showCategories() {
 }
 
 function openSearch() {
-  const q = prompt('Введи тему для поиска:');
-  if (q) {
-    document.getElementById('home').style.display = 'none';
-    document.getElementById('catScreen').style.display = 'none';
-    document.getElementById('newsScreen').style.display = 'block';
-    document.getElementById('newsTitle').textContent = `🔍 Поиск: ${q}`;
-    document.getElementById('catChips').innerHTML = '';
-    document.getElementById('newsList').innerHTML = '<div class="loader">Загружаю новости...</div>';
-    searchByKeyword(q);
+  document.getElementById('home').style.display = 'none';
+  document.getElementById('catScreen').style.display = 'none';
+  document.getElementById('searchScreen').style.display = 'block';
+  renderSearchChips();
+}
+
+function renderSearchChips() {
+  const chips = document.getElementById('searchCatChips');
+  chips.innerHTML = '';
+  Object.keys(CATEGORIES).forEach(key => {
+    const cat = CATEGORIES[key];
+    const c = document.createElement('div');
+    c.className = 'chip' + (key === searchCategory ? ' active' : '');
+    c.textContent = `${cat.emoji} ${cat.title}`;
+    c.onclick = () => {
+      searchCategory = key;
+      renderSearchChips();
+    };
+    chips.appendChild(c);
+  });
+}
+
+async function doSearch() {
+  const q = document.getElementById('searchInput').value.trim();
+  if (!q) return;
+  await searchByKeyword(q, searchCategory);
+}
+
+async function searchByKeyword(q, categoryKey = 'all') {
+  const list = document.getElementById('searchNewsList');
+  const status = document.getElementById('searchStatus');
+  list.innerHTML = '<div class="loader">Ищу новости...</div>';
+  status.textContent = 'Поиск...';
+
+  let allItems = [];
+  const seen = new Set();
+  const query = q.toLowerCase().trim();
+
+  const allSources = new Set();
+  const baseSources = (categoryKey === 'all' || categoryKey === 'popular')
+    ? [...SOURCES_BY_CAT.all, ...SOURCES_BY_CAT.games, ...SOURCES_BY_CAT.tech]
+    : (SOURCES_BY_CAT[categoryKey] || SOURCES_BY_CAT.all);
+  baseSources.forEach(src => allSources.add(src));
+  const sources = [...allSources];
+
+  let rendered = false;
+
+  const tasks = sources.map(src => fetchRSS(src).then(items => {
+    items.forEach(it => {
+      const title = it.querySelector('title')?.textContent || '';
+      const link = it.querySelector('link')?.textContent || '';
+      if (!title || !link || seen.has(link)) return;
+      if (!title.toLowerCase().includes(query)) return;
+      seen.add(link);
+      allItems.push({
+        title,
+        link,
+        pub: it.querySelector('pubDate')?.textContent || '',
+        source: getSourceName(src),
+        category: categoryKey || 'misc'
+      });
+      if (!rendered) {
+        rendered = true;
+        list.innerHTML = '';
+      }
+      renderSearchItem(allItems[allItems.length - 1], list);
+    });
+  }));
+
+  await Promise.all(tasks);
+
+  if (!allItems.length) {
+    list.innerHTML = '<div class="loader">По запросу ничего не нашлось 😔</div>';
+    status.textContent = 'Ничего не найдено';
+  } else {
+    allItems.sort((a, b) => new Date(b.pub) - new Date(a.pub));
+    list.innerHTML = '';
+    allItems.slice(0, 100).forEach(n => renderSearchItem(n, list));
+    status.textContent = `Найдено: ${allItems.length}`;
   }
+}
+
+function renderSearchItem(n, list) {
+  const cat = CATEGORIES[n.category] || CATEGORIES.misc;
+  const div = document.createElement('div');
+  div.className = 'news-item';
+  div.innerHTML = `
+    <div class="news-source">${cat.emoji} ${cat.title.toUpperCase()} • ${(n.source || 'NEWS').toUpperCase()}</div>
+    <a href="${n.link}" target="_blank">
+      <div class="news-title">${n.title}</div>
+      <div class="news-meta">${n.pub ? new Date(n.pub).toLocaleString('ru-RU') : ''}</div>
+    </a>
+  `;
+  list.appendChild(div);
 }
 
 function openSettings() {
@@ -394,7 +508,6 @@ async function fetchRSS(url) {
   return [];
 }
 
-// ==== ПЕРЕВОД ====
 const LANG_NAMES = {
   en: 'английского', 'en-GB': 'британского', es: 'испанского', fr: 'французского',
   de: 'немецкого', it: 'итальянского', pt: 'португальского', zh: 'китайского',
@@ -469,7 +582,7 @@ async function openSubcategory(categoryKey, subName) {
   document.getElementById('newsTitle').textContent = `${cat.emoji} ${cat.title} — ${subName}`;
   renderChips(categoryKey);
   document.getElementById('newsList').innerHTML = '<div class="loader">Загружаю новости...</div>';
-  await searchByKeyword(subName);
+  await searchByKeyword(subName, categoryKey);
 }
 
 function scheduleFeedRefresh(key) {
@@ -636,40 +749,6 @@ async function loadAllNewsFor(key, silent = false) {
     'Обновлено: ' + new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
 }
 
-async function searchByKeyword(q) {
-  const list = document.getElementById('newsList');
-  list.innerHTML = '<div class="loader">Ищу новости...</div>';
-  let allItems = [];
-  const seen = new Set();
-  const sources = [...SOURCES_BY_CAT.all, ...SOURCES_BY_CAT.games, ...SOURCES_BY_CAT.tech];
-
-  for (const src of sources) {
-    const items = await fetchRSS(src);
-    items.forEach(it => {
-      const title = it.querySelector('title')?.textContent || '';
-      const link = it.querySelector('link')?.textContent || '';
-      if (!title || !link || seen.has(link)) return;
-      if (!title.toLowerCase().includes(q.toLowerCase())) return;
-      seen.add(link);
-      allItems.push({
-        title,
-        link,
-        pub: it.querySelector('pubDate')?.textContent || '',
-        source: getSourceName(src),
-        category: currentKey
-      });
-    });
-  }
-
-  allItems.sort((a, b) => new Date(b.pub) - new Date(a.pub));
-
-  if (allItems.length) {
-    renderNewsList(allItems);
-  } else {
-    list.innerHTML = '<div class="loader">По запросу ничего не нашлось 😔</div>';
-  }
-}
-
 function getSourceName(url) {
   if (url.includes('lenta')) return 'Лента.ру';
   if (url.includes('rbc')) return 'РБК';
@@ -727,7 +806,6 @@ function getSourceName(url) {
   return 'Новости';
 }
 
-// Рендер с переводом и кнопкой «Показать оригинал»
 async function renderNewsList(items) {
   const list = document.getElementById('newsList');
   if (!items.length) return;
@@ -736,7 +814,6 @@ async function renderNewsList(items) {
   for (const n of items.slice(0, 200)) {
     const cat = CATEGORIES[n.category] || CATEGORIES.misc;
 
-    // Определяем, нужен ли перевод
     let displayTitle = n.title;
     let isTranslated = false;
     let detectedLang = null;
