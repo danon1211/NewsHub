@@ -80,6 +80,21 @@
   .news-meta { font-size: 12px; color: #777; margin-top: 6px; }
   .loader { text-align: center; color: #888; padding: 30px; }
 
+  .translated-label {
+    font-size: 10px; color: #4caf50; margin-top: 4px;
+    display: inline-block; padding: 2px 6px;
+    border: 1px solid #4caf50; border-radius: 8px;
+  }
+  .toggle-orig {
+    font-size: 11px; color: #8fd3ff; cursor: pointer; margin-top: 6px;
+    text-decoration: underline; background: none; border: none; padding: 0;
+  }
+  .orig-text {
+    display: none; margin-top: 6px; padding-top: 6px;
+    border-top: 1px dashed #333; color: #aaa; font-size: 13px;
+  }
+  .orig-text.show { display: block; }
+
   .cat-list { display: flex; flex-direction: column; gap: 10px; }
   .cat-item {
     background: linear-gradient(145deg, #222226, #101012);
@@ -145,6 +160,8 @@
 const tg = window.Telegram.WebApp;
 tg.expand();
 
+const WORKER_BASE = 'https://newshub-proxy.kadochnikov-den2011.workers.dev';
+
 const SOURCES_BY_CAT = {
   all: [
     'https://lenta.ru/rss/news',
@@ -195,6 +212,7 @@ const SOURCES_BY_CAT = {
     'https://dtf.ru/rss',
     'https://shazoo.ru/feed/rss',
     'https://www.cybersport.ru/rss/materials',
+    'https://cyber.sports.ru/rss/topnews.xml',
     'https://www.socialmediatoday.com/feeds/news/',
     'https://vgtimes.ru/rss.xml'
   ],
@@ -251,62 +269,20 @@ const SOURCES_BY_CAT = {
 const CATEGORIES = {
   all: { title: 'Лента', emoji: '📰', keywords: [] },
   popular: { title: 'Популярное', emoji: '🔥', keywords: [] },
-  games: { title: 'Игры', emoji: '🎮', keywords: [
-    'игр', 'гейм', 'GTA', 'CS2', 'Minecraft', 'Dota', 'Fortnite', 'PlayStation', 'Xbox', 'Steam',
-    'консол', 'game', 'gaming', 'esports', 'twitch', 'киберспорт', 'стрим', 'релиз', 'патч',
-    'update', 'dlc', 'rpg', 'shooter', 'multiplayer', 'singleplayer', 'nintendo', 'valve',
-    'ubisoft', 'sony', 'microsoft', 'ps5', 'ps4', 'tournament', 'турнир', 'чемпионат', 'геймплей'
-  ]},
-  politics: { title: 'Политика', emoji: '🏛️', keywords: [
-    'политик', 'Россия', 'США', 'Европа', 'Украина', 'выбор', 'санкц', 'Кремл', 'Китай',
-    'politics', 'election', 'sanctions', 'government', 'president', 'parliament', 'minister',
-    'diplomat', 'war', 'peace', 'treaty', 'un', 'nato', 'референдум', 'закон', 'партия',
-    'госдума', 'депутат', 'сенатор', 'губернатор', 'мэр', 'министр', 'посол', 'переговоры'
-  ]},
-  tech: { title: 'Технологии', emoji: '💻', keywords: [
-    'технолог', 'ИИ', 'нейросет', 'ChatGPT', 'Apple', 'Android', 'Tesla', 'робот', 'гаджет',
-    'tech', 'AI', 'gadget', 'software', 'hardware', 'google', 'microsoft', 'openai',
-    'neural', 'smartphone', 'laptop', 'chip', 'processor', 'vr', 'ar', 'blockchain', 'crypto',
-    'смартфон', 'ноутбук', 'процессор', 'видеокарта', 'приложение', 'софт', 'облако', 'сервер'
-  ]},
-  bloggers: { title: 'Блогеры', emoji: '🌟', keywords: [
-    'блогер', 'ютуб', 'стрим', 'MrBeast', 'Бумага', 'Мелстрой', 'тикток', 'blogger', 'youtuber',
-    'streamer', 'influencer', 'tiktok', 'vlog', 'влог', 'ютубер', 'стример', 'тиктокер',
-    'лайк', 'подписчик', 'канал', 'channel', 'video', 'видео', 'shorts', 'reels', 'twitch',
-    'контент', 'креатор', 'аудитория', 'просмотр', 'подписка'
-  ]},
-  sport: { title: 'Спорт', emoji: '⚽', keywords: [
-    'спорт', 'футбол', 'хоккей', 'MMA', 'Формула', 'теннис', 'баскетбол', 'sport', 'football',
-    'hockey', 'tennis', 'boxing', 'formula', 'ufc', 'nba', 'nfl', 'olympic', 'чемпионат',
-    'матч', 'гол', 'победа', 'поражение', 'кубок', 'лига', 'турнир', 'бокс', 'борьба',
-    'плавание', 'бег', 'олимпиада', 'тренер', 'игрок', 'команда', 'клуб', 'стадион', 'финал'
-  ]},
-  world: { title: 'Мир', emoji: '🌍', keywords: [
-    'мир', 'международ', 'глобал', 'Европ', 'США', 'Китай', 'world', 'international', 'global',
-    'europe', 'asia', 'africa', 'america', 'foreign', 'crisis', 'summit', 'conflict', 'война',
-    'международный', 'регион', 'страна', 'государство', 'граница', 'беженец', 'катастрофа'
-  ]},
-  economy: { title: 'Экономика', emoji: '💰', keywords: [
-    'эконом', 'финанс', 'крипт', 'нефт', 'доллар', 'рубл', 'акци', 'банк', 'economy', 'finance',
-    'crypto', 'market', 'stock', 'business', 'investment', 'inflation', 'gdp', 'trade',
-    'company', 'revenue', 'profit', 'tax', 'bank', 'bitcoin', 'ethereum', 'бизнес', 'компания',
-    'рынок', 'акция', 'облигация', 'кредит', 'ипотека', 'вклад', 'инвестиция', 'бюджет', 'налог'
-  ]},
-  cinema: { title: 'Кино', emoji: '🎬', keywords: [
-    'кино', 'фильм', 'Марвел', 'Оскар', 'сериал', 'премьер', 'movie', 'film', 'cinema', 'series',
-    'oscar', 'netflix', 'trailer', 'трейлер', 'актер', 'режиссер', 'съемк', 'box office', 'касс',
-    'премьера', 'актриса', 'роль', 'сценарий', 'сцена', 'эпизод', 'сезон', 'кинотеатр', 'прокат'
-  ]},
-  science: { title: 'Наука', emoji: '🔬', keywords: [
-    'наук', 'космос', 'физик', 'медицин', 'исследован', 'открыт', 'science', 'research', 'space',
-    'physics', 'medicine', 'biology', 'chemistry', 'climate', 'study', 'discovery', 'nasa',
-    'spacex', 'genome', 'vaccine', 'experiment', 'ученый', 'лаборатория', 'эксперимент', 'теория'
-  ]},
+  games: { title: 'Игры', emoji: '🎮', keywords: ['игр','гейм','GTA','CS2','Minecraft','Dota','Fortnite','PlayStation','Xbox','Steam','консол','game','gaming','esports','twitch','киберспорт','релиз','патч'] },
+  politics: { title: 'Политика', emoji: '🏛️', keywords: ['политик','Россия','США','Европа','Украина','выбор','санкц','Кремл','Китай','politics','election','sanctions','government','president','parliament','minister','war','peace'] },
+  tech: { title: 'Технологии', emoji: '💻', keywords: ['технолог','ИИ','нейросет','ChatGPT','Apple','Android','Tesla','робот','гаджет','tech','AI','gadget','software','hardware','google','microsoft','openai','нейрон'] },
+  bloggers: { title: 'Блогеры', emoji: '🌟', keywords: ['блогер','ютуб','стрим','MrBeast','Бумага','Мелстрой','тикток','blogger','youtuber','streamer','influencer','tiktok','vlog','влог','shorts','reels','twitch','стример','киберспорт','cybersport'] },
+  sport: { title: 'Спорт', emoji: '⚽', keywords: ['спорт','футбол','хоккей','MMA','Формула','теннис','баскетбол','sport','football','hockey','tennis','boxing','formula','ufc','nba','nfl','olympic','чемпионат','матч'] },
+  world: { title: 'Мир', emoji: '🌍', keywords: ['мир','международ','глобал','Европ','США','Китай','world','international','global','europe','asia','africa','america','foreign','crisis','summit','conflict'] },
+  economy: { title: 'Экономика', emoji: '💰', keywords: ['эконом','финанс','крипт','нефт','доллар','рубл','акци','банк','economy','finance','crypto','market','stock','business','investment','inflation','gdp','trade','company'] },
+  cinema: { title: 'Кино', emoji: '🎬', keywords: ['кино','фильм','Марвел','Оскар','сериал','премьер','movie','film','cinema','series','oscar','netflix','trailer','трейлер','актер','режиссер','box office'] },
+  science: { title: 'Наука', emoji: '🔬', keywords: ['наук','космос','физик','медицин','исследован','открыт','science','research','space','physics','medicine','biology','chemistry','climate','study','discovery','nasa','spacex'] },
   misc: { title: 'Разное', emoji: '📰', keywords: [] }
 };
 
 const PROXIES = [
-  u => `https://newshub-proxy.kadochnikov-den2011.workers.dev/?url=${encodeURIComponent(u)}`,
+  u => `${WORKER_BASE}/?url=${encodeURIComponent(u)}`,
   u => `https://api.allorigins.win/get?url=${encodeURIComponent(u)}`,
   u => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`
 ];
@@ -356,7 +332,7 @@ function openSearch() {
 }
 
 function openSettings() {
-  alert('Настройки:\n• Тёмная тема\n• Без звука\n• Автообновление ленты: 5–6 мин\n• Проверка источников: 15 мин\n• Кэш до 200 новостей');
+  alert('Настройки:\n• Тёмная тема\n• Без звука\n• Автообновление ленты: 5–6 мин\n• Проверка источников: 15 мин\n• Кэш до 200 новостей\n• Автоперевод иностранных новостей + кнопка «Показать оригинал»');
 }
 
 function openFavorites() {
@@ -418,6 +394,59 @@ async function fetchRSS(url) {
   return [];
 }
 
+// ==== ПЕРЕВОД ====
+const LANG_NAMES = {
+  en: 'английского', 'en-GB': 'британского', es: 'испанского', fr: 'французского',
+  de: 'немецкого', it: 'итальянского', pt: 'португальского', zh: 'китайского',
+  ja: 'японского', ko: 'корейского', ar: 'арабского', tr: 'турецкого',
+  pl: 'польского', uk: 'украинского'
+};
+
+function getLangName(code) {
+  return LANG_NAMES[code] || 'иностранного';
+}
+
+async function translateText(text) {
+  if (!text) return { translated: text, lang: null, isTranslated: false };
+  if (/[а-яё]/i.test(text)) return { translated: text, lang: null, isTranslated: false };
+
+  const cacheKey = 'tr_' + text.slice(0, 80);
+  const cached = localStorage.getItem(cacheKey);
+  if (cached) {
+    try {
+      const parsed = JSON.parse(cached);
+      if (parsed.translated) return parsed;
+    } catch(e) {}
+  }
+
+  const chunks = [];
+  for (let i = 0; i < text.length; i += 1500) chunks.push(text.slice(i, i + 1500));
+
+  let translated = '';
+  let detectedLang = null;
+
+  for (const chunk of chunks) {
+    try {
+      const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=ru&dt=t&q=${encodeURIComponent(chunk)}`;
+      const proxy = `${WORKER_BASE}/?url=${encodeURIComponent(url)}`;
+      const res = await fetchWithTimeout(proxy, 9000);
+      const data = JSON.parse(res);
+      if (data && data[0]) {
+        translated += data[0].map(part => part[0]).join('');
+        if (data[2]) detectedLang = data[2];
+      } else {
+        translated += chunk;
+      }
+    } catch(e) {
+      translated += chunk;
+    }
+  }
+
+  const result = { translated, lang: detectedLang, isTranslated: true };
+  try { localStorage.setItem(cacheKey, JSON.stringify(result)); } catch(e) {}
+  return result;
+}
+
 function openFeed() { openCategory('all'); }
 
 async function openCategory(key) {
@@ -453,6 +482,37 @@ function scheduleFeedRefresh(key) {
   sourceTimer = setInterval(() => { console.log('Проверка источников...'); }, 900000);
 }
 
+async function fetchTG(channel) {
+  try {
+    const url = `${WORKER_BASE}/?tg=${encodeURIComponent(channel)}`;
+    const text = await fetchWithTimeout(url, 9000);
+    const data = JSON.parse(text);
+    if (Array.isArray(data)) {
+      return data.map(d => ({
+        title: d.title || (d.text ? d.text.slice(0, 100) : ''),
+        link: d.link || `https://t.me/${channel}`,
+        pub: d.pub || new Date().toISOString(),
+        source: 'Telegram • STREAM INSIDE'
+      }));
+    }
+    return [];
+  } catch(e) {
+    return [];
+  }
+}
+
+async function fetchHTMLSite(siteUrl) {
+  try {
+    const url = `${WORKER_BASE}/?htmlsite=${encodeURIComponent(siteUrl)}`;
+    const text = await fetchWithTimeout(url, 12000);
+    const data = JSON.parse(text);
+    if (Array.isArray(data)) return data;
+    return [];
+  } catch(e) {
+    return [];
+  }
+}
+
 async function loadAllNewsFor(key, silent = false) {
   const list = document.getElementById('newsList');
   if (!silent) list.innerHTML = '<div class="loader">Загружаю новости...</div>';
@@ -462,7 +522,6 @@ async function loadAllNewsFor(key, silent = false) {
   const sources = SOURCES_BY_CAT[key] || SOURCES_BY_CAT.all;
   const cacheKey = 'news_cache_' + key;
 
-  // показываем кэш сразу, если есть
   const cached = localStorage.getItem(cacheKey);
   if (cached) {
     try {
@@ -503,6 +562,56 @@ async function loadAllNewsFor(key, silent = false) {
       rendered = true;
     }
   }));
+
+  if (key === 'bloggers') {
+    tasks.push(fetchTG('streaminside').then(items => {
+      items.forEach(it => {
+        if (seen.has(it.link)) return;
+        seen.add(it.link);
+        allItems.push({ ...it, category: 'bloggers' });
+      });
+      if (allItems.length) {
+        allItems.sort((a, b) => new Date(b.pub) - new Date(a.pub));
+        renderNewsList(allItems);
+      }
+    }));
+
+    tasks.push(fetchHTMLSite('https://twitch-news.ru/').then(items => {
+      items.forEach(it => {
+        if (seen.has(it.link)) return;
+        seen.add(it.link);
+        allItems.push({
+          title: it.title,
+          link: it.link,
+          pub: it.pub || new Date().toISOString(),
+          source: 'Twitch-News',
+          category: 'bloggers'
+        });
+      });
+      if (allItems.length) {
+        allItems.sort((a, b) => new Date(b.pub) - new Date(a.pub));
+        renderNewsList(allItems);
+      }
+    }));
+
+    tasks.push(fetchHTMLSite('https://off-stream.ru/').then(items => {
+      items.forEach(it => {
+        if (seen.has(it.link)) return;
+        seen.add(it.link);
+        allItems.push({
+          title: it.title,
+          link: it.link,
+          pub: it.pub || new Date().toISOString(),
+          source: 'Off-Stream',
+          category: 'bloggers'
+        });
+      });
+      if (allItems.length) {
+        allItems.sort((a, b) => new Date(b.pub) - new Date(a.pub));
+        renderNewsList(allItems);
+      }
+    }));
+  }
 
   await Promise.all(tasks);
 
@@ -618,23 +727,51 @@ function getSourceName(url) {
   return 'Новости';
 }
 
-function renderNewsList(items) {
+// Рендер с переводом и кнопкой «Показать оригинал»
+async function renderNewsList(items) {
   const list = document.getElementById('newsList');
   if (!items.length) return;
   list.innerHTML = '';
-  items.slice(0, 200).forEach(n => {
+
+  for (const n of items.slice(0, 200)) {
     const cat = CATEGORIES[n.category] || CATEGORIES.misc;
+
+    // Определяем, нужен ли перевод
+    let displayTitle = n.title;
+    let isTranslated = false;
+    let detectedLang = null;
+
+    if (n.title && !/[а-яё]/i.test(n.title)) {
+      const tr = await translateText(n.title);
+      if (tr.isTranslated) {
+        displayTitle = tr.translated;
+        detectedLang = tr.lang;
+        isTranslated = true;
+      }
+    }
+
     const div = document.createElement('div');
     div.className = 'news-item';
     div.innerHTML = `
       <div class="news-source">${cat.emoji} ${cat.title.toUpperCase()} • ${(n.source || 'NEWS').toUpperCase()}</div>
       <a href="${n.link}" target="_blank">
-        <div class="news-title">${n.title}</div>
-        <div class="news-meta">${n.pub ? new Date(n.pub).toLocaleString('ru-RU') : ''}</div>
+        <div class="news-title">${displayTitle}</div>
       </a>
+      ${isTranslated ? `<div class="translated-label">🌐 Переведено с ${getLangName(detectedLang)}</div>` : ''}
+      ${isTranslated ? `<button class="toggle-orig" onclick="toggleOriginal(this)">Показать оригинал</button>` : ''}
+      ${isTranslated ? `<div class="orig-text">${n.title}</div>` : ''}
+      <div class="news-meta">${n.pub ? new Date(n.pub).toLocaleString('ru-RU') : ''}</div>
     `;
     list.appendChild(div);
-  });
+  }
+}
+
+function toggleOriginal(btn) {
+  const orig = btn.nextElementSibling;
+  if (orig) {
+    orig.classList.toggle('show');
+    btn.textContent = orig.classList.contains('show') ? 'Скрыть оригинал' : 'Показать оригинал';
+  }
 }
 
 function refreshCurrent() {
