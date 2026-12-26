@@ -244,12 +244,12 @@ if (savedTheme !== 'black') document.body.classList.add('theme-' + savedTheme);
 const WORKER_BASE = 'https://newshub-proxy.kadochnikov-den2011.workers.dev';
 const MAX_AGE_SITE = 24 * 60 * 60 * 1000;
 const MAX_AGE_TG = 2 * 24 * 60 * 60 * 1000;
+const MAX_AGE_POLITICS_ECONOMY = 3 * 24 * 60 * 60 * 1000; // 3 дня для политики и экономики
 
 const SOURCES_BY_CAT = {
   all: ['https://lenta.ru/rss','https://rssexport.rbc.ru/rbcnews/news/30/full.rss','https://tass.ru/rss/v2.xml','https://iz.ru/xml/rss/all.xml','https://ria.ru/export/rss2/archive/index.xml'],
   popular: ['https://lenta.ru/rss','https://rssexport.rbc.ru/rbcnews/news/30/full.rss','https://www.gazeta.ru/export/rss/first.xml'],
   games: ['https://dtf.ru/rss','https://shazoo.ru/feed/rss','https://www.igromania.ru/rss/news.xml','https://vgtimes.ru/rss.xml','https://ixbt.games/export/rss.xml','https://www.polygon.com/rss/index.xml','https://www.rockpapershotgun.com/feed','https://kotaku.com/feed','https://www.pcgamer.com/rss/','https://www.eurogamer.net/feed','https://www.ign.com/rss/v2/articles/feed','https://www.gamespot.com/feeds/mashup/','https://www.hltv.org/rss/news','https://www.cybersport.ru/rss/materials'],
-  // ПОЛИТИКА: сначала русские, потом английские
   politics: [
     'https://rssexport.rbc.ru/rbcnews/news/30/full.rss',
     'https://www.kommersant.ru/RSS/main.xml',
@@ -276,7 +276,39 @@ const SOURCES_BY_CAT = {
   bloggers: ['https://dtf.ru/rss','https://shazoo.ru/feed/rss','https://www.cybersport.ru/rss/materials','https://cyber.sports.ru/rss/topnews.xml','https://www.socialmediatoday.com/feeds/news/','https://vgtimes.ru/rss.xml'],
   sport: ['https://www.sports.ru/rss/all_news.xml','https://www.sports.ru/rss/topnews.xml','https://www.championat.com/rss/news/','https://www.championat.com/rss/news/football/','https://www.championat.com/rss/news/hockey/','https://www.championat.com/rss/news/tennis/','https://autosport.com.ru/rss/all.xml','https://feeds.bbci.co.uk/sport/football/rss.xml','https://feeds.bbci.co.uk/sport/tennis/rss.xml','https://www.f1news.ru/export/news.xml'],
   world: ['https://feeds.bbci.co.uk/news/world/rss.xml','https://www.theguardian.com/world/rss','https://www.aljazeera.com/xml/rss/all.xml','https://www.france24.com/en/rss'],
-  economy: ['https://rssexport.rbc.ru/rbcnews/news/30/full.rss','https://www.kommersant.ru/RSS/news.xml','https://feeds.bbci.co.uk/news/business/rss.xml','https://feeds.bloomberg.com/markets/news.rss','https://feeds.content.dowjones.io/public/rss/RSSMarketsMain','https://feeds.content.dowjones.io/public/rss/mw_topstories','https://www.theguardian.com/business/economics/rss','https://www.cnbc.com/id/100003114/device/rss/rss.html','https://back.nber.org/rss/newefg.xml'],
+  economy: [
+    'https://1prime.ru/export/rss2/index.xml',
+    'https://frankmedia.ru/feed',
+    'https://smart-lab.ru/rss/',
+    'https://www.vedomosti.ru/rss/rubric/economics',
+    'https://www.kommersant.ru/rss/section-economics.xml',
+    'http://www.cbr.ru/rss/RssNews',
+    'https://www.finmarket.ru/rss/news.asp',
+    'https://www.finam.ru/rss/',
+    'https://www.kommersant.ru/RSS/section-finance.xml',
+    'https://www.vedomosti.ru/rss/rubric/business',
+    'https://www.kommersant.ru/RSS/section-business.xml',
+    'https://rssexport.rbc.ru/rbcnews/news/30/full.rss',
+    'https://www.kommersant.ru/RSS/main.xml',
+    'https://www.vedomosti.ru/rss/news',
+    'https://www.interfax.ru/rss.asp',
+    'https://ria.ru/export/rss2/index.xml',
+    'https://tass.ru/rss/v2.xml',
+    'https://lenta.ru/rss',
+    'https://www.gazeta.ru/export/rss/first.xml',
+    'https://iz.ru/xml/rss/all.xml',
+    'https://www.mk.ru/rss/index.xml',
+    'https://www.vedomosti.ru/rss/rubric/politics',
+    'https://www.vedomosti.ru/rss/rubric/finance',
+    'https://www.vedomosti.ru/rss/rubric/technology',
+    'https://feeds.bbci.co.uk/news/business/rss.xml',
+    'https://feeds.bloomberg.com/markets/news.rss',
+    'https://feeds.content.dowjones.io/public/rss/RSSMarketsMain',
+    'https://feeds.content.dowjones.io/public/rss/mw_topstories',
+    'https://www.theguardian.com/business/economics/rss',
+    'https://www.cnbc.com/id/100003114/device/rss/rss.html',
+    'https://back.nber.org/rss/newefg.xml'
+  ],
   cinema: ['https://www.film.ru/rss','https://www.kinonews.ru/rss/','https://variety.com/feed/','https://deadline.com/feed/','https://www.hollywoodreporter.com/feed/'],
   science: ['https://nplus1.ru/rss','https://indicator.ru/rss','https://www.nature.com/nature.rss','https://www.sciencedaily.com/rss/all.xml','https://www.nasa.gov/news-release/feed/','https://phys.org/rss-feed/'],
   misc: ['https://www.vice.com/feed','https://lenta.ru/rss']
@@ -499,7 +531,7 @@ async function renderSearchItem(n, list) {
 }
 
 function openSettings() {
-  alert('Настройки:\n• Тёмная / светлая / голубая тема\n• Без звука\n• Мониторинг источников: 30 сек\n• Появление новостей: 1 мин\n• Сайты: не старше 1 дня\n• Telegram: не старше 2 дней\n• Кэш до 200 новостей\n• Перевод страниц через translate.goog');
+  alert('Настройки:\n• Тёмная / светлая / голубая тема\n• Без звука\n• Мониторинг источников: 30 сек\n• Появление новостей: 1 мин\n• Сайты: не старше 1 дня\n• Telegram: не старше 2 дней\n• Политика/Экономика: не старше 3 дней\n• Приоритет русских источников\n• Перевод страниц через translate.goog');
 }
 
 function openFavorites() {
@@ -637,13 +669,13 @@ async function openSubcategory(categoryKey, subName) {
 
 function scheduleFeedRefresh(key) {
   clearTimers();
-  // Обновление новостей в категории каждые 60 секунд
+  // Для политики и экономики — обновление каждые 30 секунд
+  const interval = (key === 'politics' || key === 'economy') ? 30000 : 60000;
   feedTimer = setInterval(() => {
     if (document.getElementById('newsScreen').style.display === 'block') {
       loadAllNewsFor(key, true);
     }
-  }, 60000);
-  // Мониторинг источников каждые 30 секунд
+  }, interval);
   sourceTimer = setInterval(() => {
     if (document.getElementById('newsScreen').style.display === 'block') {
       loadAllNewsFor(key, true);
@@ -682,11 +714,11 @@ async function fetchHTMLSite(siteUrl) {
   }
 }
 
-// Сортировка: русские новости выше, потом по дате
+// Приоритет русских (кириллица) для политики и экономики
 function sortItems(items, key) {
   const isRussian = (title) => /[а-яё]/i.test(title || '');
   return items.sort((a, b) => {
-    if (key === 'politics') {
+    if (key === 'politics' || key === 'economy') {
       const aRus = isRussian(a.title) ? 1 : 0;
       const bRus = isRussian(b.title) ? 1 : 0;
       if (aRus !== bRus) return bRus - aRus;
@@ -705,6 +737,7 @@ async function loadAllNewsFor(key, silent = false) {
   const sources = SOURCES_BY_CAT[key] || SOURCES_BY_CAT.all;
   const cacheKey = 'news_cache_' + key;
   const now = Date.now();
+  const maxAge = (key === 'politics' || key === 'economy') ? MAX_AGE_POLITICS_ECONOMY : MAX_AGE_SITE;
 
   const cached = localStorage.getItem(cacheKey);
   if (cached) {
@@ -723,7 +756,7 @@ async function loadAllNewsFor(key, silent = false) {
       const link = it.querySelector('link')?.textContent || '';
       const pub = it.querySelector('pubDate')?.textContent || '';
       if (!title || !link || seen.has(link)) return;
-      if (pub && (now - new Date(pub).getTime() > MAX_AGE_SITE)) return;
+      if (pub && (now - new Date(pub).getTime() > maxAge)) return;
       seen.add(link);
       allItems.push({ title, link, pub, source: getSourceName(src), category: key });
     });
@@ -795,7 +828,7 @@ async function loadAllNewsFor(key, silent = false) {
     localStorage.setItem(cacheKey, JSON.stringify(finalItems.slice(0, 200)));
     renderNewsList(finalItems);
   } else if (!rendered && !cached) {
-    list.innerHTML = '<div class="loader">Новостей за последние сутки не нашлось 😔 Попробуй «Обновить»</div>';
+    list.innerHTML = '<div class="loader">Новостей за последние 3 дня не нашлось 😔 Попробуй «Обновить»</div>';
   }
 
   document.getElementById('lastUpdate').textContent =
@@ -813,6 +846,12 @@ function getSourceName(url) {
   if (url.includes('vedomosti')) return 'Ведомости';
   if (url.includes('interfax')) return 'Интерфакс';
   if (url.includes('mk.ru')) return 'МК';
+  if (url.includes('1prime')) return '1Prime';
+  if (url.includes('frankmedia')) return 'Frank Media';
+  if (url.includes('smart-lab')) return 'Smart-Lab';
+  if (url.includes('finmarket')) return 'Финмаркет';
+  if (url.includes('finam')) return 'Финам';
+  if (url.includes('cbr.ru')) return 'ЦБ РФ';
   if (url.includes('dtf')) return 'DTF';
   if (url.includes('shazoo')) return 'Shazoo';
   if (url.includes('igromania')) return 'Игромания';
