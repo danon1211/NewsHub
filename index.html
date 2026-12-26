@@ -449,7 +449,7 @@ async function renderSearchItem(n, list) {
 }
 
 function openSettings() {
-  alert('Настройки:\n• Тёмная / светлая / голубая тема\n• Без звука\n• Автообновление: 15 сек\n• Сайты: не старше 1 дня\n• Telegram: не старше 2 дней\n• Кэш до 200 новостей\n• Автоперевод сайтов и Telegram + кнопка «Показать оригинал»');
+  alert('Настройки:\n• Тёмная / светлая / голубая тема\n• Без звука\n• Автообновление: 15 сек\n• Сайты: не старше 1 дня\n• Telegram: не старше 2 дней\n• Кэш до 200 новостей\n• Автоперевод всех иностранных новостей + кнопка «Показать оригинал»');
 }
 
 function openFavorites() {
@@ -542,7 +542,7 @@ async function translateText(text) {
     try {
       const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=ru&dt=t&q=${encodeURIComponent(chunk)}`;
       const proxy = `${WORKER_BASE}/?url=${encodeURIComponent(url)}`;
-      const res = await fetchWithTimeout(proxy, 4000);
+      const res = await fetchWithTimeout(proxy, 6000);
       const data = JSON.parse(res);
       if (data && data[0]) {
         translated += data[0].map(part => part[0]).join('');
@@ -795,36 +795,53 @@ async function renderNewsList(items) {
   if (!items.length) return;
   list.innerHTML = '';
 
+  // Сначала рисуем карточки с оригиналом, потом параллельно переводим
+  const cards = [];
   for (const n of items.slice(0, 200)) {
     const cat = CATEGORIES[n.category] || CATEGORIES.misc;
-
-    let displayTitle = n.title;
-    let isTranslated = false;
-    let detectedLang = null;
-
-    if (n.title && !/[а-яё]/i.test(n.title)) {
-      const tr = await translateText(n.title);
-      if (tr.isTranslated) {
-        displayTitle = tr.translated;
-        detectedLang = tr.lang;
-        isTranslated = true;
-      }
-    }
-
     const div = document.createElement('div');
     div.className = 'news-item';
     div.innerHTML = `
       <div class="news-source">${cat.emoji} ${cat.title.toUpperCase()} • ${(n.source || 'NEWS').toUpperCase()}</div>
       <a href="${n.link}" target="_blank">
-        <div class="news-title">${displayTitle}</div>
+        <div class="news-title">${n.title}</div>
       </a>
-      ${isTranslated ? `<div class="translated-label">🌐 Переведено с ${getLangName(detectedLang)}</div>` : ''}
-      ${isTranslated ? `<button class="toggle-orig" onclick="toggleOriginal(this)">Показать оригинал</button>` : ''}
-      ${isTranslated ? `<div class="orig-text">${n.title}</div>` : ''}
       <div class="news-meta">${n.pub ? new Date(n.pub).toLocaleString('ru-RU') : ''}</div>
     `;
     list.appendChild(div);
+    cards.push({ n, div, cat });
   }
+
+  // Параллельный перевод только для нерусских заголовков
+  const toTranslate = cards.filter(({ n }) => n.title && !/[а-яё]/i.test(n.title));
+  await Promise.all(toTranslate.map(async ({ n, div, cat }) => {
+    const tr = await translateText(n.title);
+    if (!tr.isTranslated) return;
+    const titleEl = div.querySelector('.news-title');
+    if (titleEl) titleEl.textContent = tr.translated;
+    // добавляем бейдж и кнопку оригинала
+    const label = document.createElement('div');
+    label.className = 'translated-label';
+    label.textContent = `🌐 Переведено с ${getLangName(tr.lang)}`;
+    div.appendChild(label);
+
+    const btn = document.createElement('button');
+    btn.className = 'toggle-orig';
+    btn.textContent = 'Показать оригинал';
+    btn.onclick = () => {
+      const orig = div.querySelector('.orig-text');
+      if (orig) {
+        orig.classList.toggle('show');
+        btn.textContent = orig.classList.contains('show') ? 'Скрыть оригинал' : 'Показать оригинал';
+      }
+    };
+    div.appendChild(btn);
+
+    const origDiv = document.createElement('div');
+    origDiv.className = 'orig-text';
+    origDiv.textContent = n.title;
+    div.appendChild(origDiv);
+  }));
 }
 
 function toggleOriginal(btn) {
