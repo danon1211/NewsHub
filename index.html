@@ -242,8 +242,8 @@ const savedTheme = localStorage.getItem('news_theme') || 'black';
 if (savedTheme !== 'black') document.body.classList.add('theme-' + savedTheme);
 
 const WORKER_BASE = 'https://newshub-proxy.kadochnikov-den2011.workers.dev';
-const MAX_AGE_SITE = 24 * 60 * 60 * 1000;   // 1 день для сайтов
-const MAX_AGE_TG = 2 * 24 * 60 * 60 * 1000; // 2 дня для Telegram
+const MAX_AGE_SITE = 24 * 60 * 60 * 1000;
+const MAX_AGE_TG = 2 * 24 * 60 * 60 * 1000;
 
 const SOURCES_BY_CAT = {
   all: ['https://lenta.ru/rss/news','https://rssexport.rbc.ru/rbcnews/news/30/full.rss','https://tass.ru/rss/v2.xml','https://iz.ru/xml/rss/all.xml','https://ria.ru/export/rss2/archive/index.xml'],
@@ -418,22 +418,38 @@ async function searchByKeyword(q, categoryKey = 'all') {
   }
 }
 
-function renderSearchItem(n, list) {
+async function renderSearchItem(n, list) {
   const cat = CATEGORIES[n.category] || CATEGORIES.misc;
+  let displayTitle = n.title;
+  let isTranslated = false;
+  let detectedLang = null;
+
+  if (n.title && !/[а-яё]/i.test(n.title)) {
+    const tr = await translateText(n.title);
+    if (tr.isTranslated) {
+      displayTitle = tr.translated;
+      detectedLang = tr.lang;
+      isTranslated = true;
+    }
+  }
+
   const div = document.createElement('div');
   div.className = 'news-item';
   div.innerHTML = `
     <div class="news-source">${cat.emoji} ${cat.title.toUpperCase()} • ${(n.source || 'NEWS').toUpperCase()}</div>
     <a href="${n.link}" target="_blank">
-      <div class="news-title">${n.title}</div>
-      <div class="news-meta">${n.pub ? new Date(n.pub).toLocaleString('ru-RU') : ''}</div>
+      <div class="news-title">${displayTitle}</div>
     </a>
+    ${isTranslated ? `<div class="translated-label">🌐 Переведено с ${getLangName(detectedLang)}</div>` : ''}
+    ${isTranslated ? `<button class="toggle-orig" onclick="toggleOriginal(this)">Показать оригинал</button>` : ''}
+    ${isTranslated ? `<div class="orig-text">${n.title}</div>` : ''}
+    <div class="news-meta">${n.pub ? new Date(n.pub).toLocaleString('ru-RU') : ''}</div>
   `;
   list.appendChild(div);
 }
 
 function openSettings() {
-  alert('Настройки:\n• Тёмная / светлая / голубая тема\n• Без звука\n• Автообновление: 15 сек\n• Сайты: не старше 1 дня\n• Telegram: не старше 2 дней\n• Кэш до 200 новостей\n• Автоперевод + кнопка «Показать оригинал»');
+  alert('Настройки:\n• Тёмная / светлая / голубая тема\n• Без звука\n• Автообновление: 15 сек\n• Сайты: не старше 1 дня\n• Telegram: не старше 2 дней\n• Кэш до 200 новостей\n• Автоперевод сайтов и Telegram + кнопка «Показать оригинал»');
 }
 
 function openFavorites() {
@@ -571,13 +587,11 @@ async function openSubcategory(categoryKey, subName) {
 
 function scheduleFeedRefresh(key) {
   clearTimers();
-  // Автообновление каждые 15 секунд
   feedTimer = setInterval(() => {
     if (document.getElementById('newsScreen').style.display === 'block') {
       loadAllNewsFor(key, true);
     }
   }, 15000);
-  // Проверка источников каждые 30 секунд
   sourceTimer = setInterval(() => { console.log('Проверка источников...'); }, 30000);
 }
 
@@ -638,7 +652,6 @@ async function loadAllNewsFor(key, silent = false) {
       const link = it.querySelector('link')?.textContent || '';
       const pub = it.querySelector('pubDate')?.textContent || '';
       if (!title || !link || seen.has(link)) return;
-      // Фильтр: сайты не старше 1 дня
       if (pub && (now - new Date(pub).getTime() > MAX_AGE_SITE)) return;
       seen.add(link);
       allItems.push({ title, link, pub, source: getSourceName(src), category: key });
@@ -657,7 +670,6 @@ async function loadAllNewsFor(key, silent = false) {
     tasks.push(fetchTG('streaminside').then(items => {
       items.forEach(it => {
         if (seen.has(it.link)) return;
-        // Фильтр: Telegram не старше 2 дней
         if (it.pub && (now - new Date(it.pub).getTime() > MAX_AGE_TG)) return;
         seen.add(it.link);
         allItems.push({ ...it, category: 'bloggers' });
