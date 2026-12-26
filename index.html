@@ -418,18 +418,31 @@ async function searchByKeyword(q, categoryKey = 'all') {
   }
 }
 
-// ==== ПЕРЕВОД ССЫЛОК ЧЕРЕЗ translate.goog ====
+// Сайты, которые Google Translate плохо переводит — для них открываем оригинал
+const NO_TRANSLATE_HOSTS = [
+  'aljazeera.com', 'theguardian.com', 'bbc.com', 'bbc.co.uk',
+  'bloomberg.com', 'cnbc.com', 'wired.com', 'theverge.com',
+  'variety.com', 'deadline.com', 'hollywoodreporter.com',
+  'france24.com', 'nature.com', 'sciencedaily.com', 'nasa.gov',
+  'phys.org', 'vice.com'
+];
+
 function openLink(n) {
   if (!n.title) return n.link;
   if (/[а-яё]/i.test(n.title)) return n.link;
 
   try {
     const url = new URL(n.link);
-    const host = url.hostname.replace(/^www\./, '').replace(/\./g, '-');
+    const host = url.hostname.replace(/^www\./, '');
+    const isNoTranslate = NO_TRANSLATE_HOSTS.some(h => host.includes(h));
+
+    if (isNoTranslate) return n.link;
+
+    const hostTranslated = host.replace(/\./g, '-');
     const path = url.pathname + url.search;
-    return `https://${host}.translate.goog${path}?_x_tr_sl=auto&_x_tr_tl=ru&_x_tr_hl=ru`;
+    return `https://${hostTranslated}.translate.goog${path}?_x_tr_sl=auto&_x_tr_tl=ru&_x_tr_hl=ru`;
   } catch (e) {
-    return `https://translate.google.com/translate?sl=auto&tl=ru&u=${encodeURIComponent(n.link)}`;
+    return n.link;
   }
 }
 
@@ -455,6 +468,7 @@ async function renderSearchItem(n, list) {
     <a href="${openLink(n)}" target="_blank">
       <div class="news-title">${displayTitle}</div>
     </a>
+    <a href="${n.link}" target="_blank" style="font-size:12px;color:#8fd3ff;display:block;margin-top:4px;">Открыть оригинал</a>
     ${isTranslated ? `<div class="translated-label">🌐 Переведено с ${getLangName(detectedLang)}</div>` : ''}
     ${isTranslated ? `<button class="toggle-orig" onclick="toggleOriginal(this)">Показать оригинал</button>` : ''}
     ${isTranslated ? `<div class="orig-text">${n.title}</div>` : ''}
@@ -464,7 +478,7 @@ async function renderSearchItem(n, list) {
 }
 
 function openSettings() {
-  alert('Настройки:\n• Тёмная / светлая / голубая тема\n• Без звука\n• Автообновление: каждые 2 минуты\n• Сайты: не старше 1 дня\n• Telegram: не старше 2 дней\n• Кэш до 200 новостей\n• Перевод страниц через translate.goog');
+  alert('Настройки:\n• Тёмная / светлая / голубая тема\n• Без звука\n• Автообновление: каждые 2 минуты\n• Сайты: не старше 1 дня\n• Telegram: не старше 2 дней\n• Кэш до 200 новостей\n• Перевод страниц через translate.goog (для сложных сайтов — оригинал)');
 }
 
 function openFavorites() {
@@ -602,13 +616,11 @@ async function openSubcategory(categoryKey, subName) {
 
 function scheduleFeedRefresh(key) {
   clearTimers();
-  // Обновление ленты каждые 2 минуты
   feedTimer = setInterval(() => {
     if (document.getElementById('newsScreen').style.display === 'block') {
       loadAllNewsFor(key, true);
     }
   }, 120000);
-  // Проверка источников каждые 3 минуты
   sourceTimer = setInterval(() => { console.log('Проверка источников...'); }, 180000);
 }
 
@@ -822,6 +834,7 @@ async function renderNewsList(items) {
       <a href="${openLink(n)}" target="_blank">
         <div class="news-title">${n.title}</div>
       </a>
+      <a href="${n.link}" target="_blank" style="font-size:12px;color:#8fd3ff;display:block;margin-top:4px;">Открыть оригинал</a>
       <div class="news-meta">${n.pub ? new Date(n.pub).toLocaleString('ru-RU') : ''}</div>
     `;
     list.appendChild(div);
