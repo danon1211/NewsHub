@@ -629,6 +629,7 @@ async function fetchHTMLSite(siteUrl) {
 async function loadAllNewsFor(key, silent = false) {
   const list = document.getElementById('newsList');
   if (!silent) list.innerHTML = '<div class="loader">Загружаю новости...</div>';
+  if (key !== currentKey) return;
 
   let allItems = [];
   const seen = new Set();
@@ -640,13 +641,14 @@ async function loadAllNewsFor(key, silent = false) {
   if (cached) {
     try {
       const parsed = JSON.parse(cached);
-      if (parsed.length) renderNewsList(parsed);
+      if (parsed.length && key === currentKey) renderNewsList(parsed);
     } catch(e) {}
   }
 
   let rendered = false;
 
   const tasks = sources.map(src => fetchRSS(src, 5000).then(items => {
+    if (key !== currentKey) return;
     items.forEach(it => {
       const title = it.querySelector('title')?.textContent || '';
       const link = it.querySelector('link')?.textContent || '';
@@ -663,44 +665,47 @@ async function loadAllNewsFor(key, silent = false) {
       filtered = allItems.filter(n => kws.some(k => n.title.toLowerCase().includes(k)));
     }
     filtered.sort((a, b) => new Date(b.pub) - new Date(a.pub));
-    if (filtered.length) { renderNewsList(filtered); rendered = true; }
+    if (filtered.length && key === currentKey) { renderNewsList(filtered); rendered = true; }
   }));
 
   if (key === 'bloggers') {
     tasks.push(fetchTG('streaminside').then(items => {
+      if (key !== currentKey) return;
       items.forEach(it => {
         if (seen.has(it.link)) return;
         if (it.pub && (now - new Date(it.pub).getTime() > MAX_AGE_TG)) return;
         seen.add(it.link);
         allItems.push({ ...it, category: 'bloggers' });
       });
-      if (allItems.length) {
+      if (allItems.length && key === currentKey) {
         allItems.sort((a, b) => new Date(b.pub) - new Date(a.pub));
         renderNewsList(allItems);
       }
     }));
 
     tasks.push(fetchHTMLSite('https://twitch-news.ru/').then(items => {
+      if (key !== currentKey) return;
       items.forEach(it => {
         if (seen.has(it.link)) return;
         if (it.pub && (now - new Date(it.pub).getTime() > MAX_AGE_SITE)) return;
         seen.add(it.link);
         allItems.push({ title: it.title, link: it.link, pub: it.pub || new Date().toISOString(), source: 'Twitch-News', category: 'bloggers' });
       });
-      if (allItems.length) {
+      if (allItems.length && key === currentKey) {
         allItems.sort((a, b) => new Date(b.pub) - new Date(a.pub));
         renderNewsList(allItems);
       }
     }));
 
     tasks.push(fetchHTMLSite('https://off-stream.ru/').then(items => {
+      if (key !== currentKey) return;
       items.forEach(it => {
         if (seen.has(it.link)) return;
         if (it.pub && (now - new Date(it.pub).getTime() > MAX_AGE_SITE)) return;
         seen.add(it.link);
         allItems.push({ title: it.title, link: it.link, pub: it.pub || new Date().toISOString(), source: 'Off-Stream', category: 'bloggers' });
       });
-      if (allItems.length) {
+      if (allItems.length && key === currentKey) {
         allItems.sort((a, b) => new Date(b.pub) - new Date(a.pub));
         renderNewsList(allItems);
       }
@@ -708,6 +713,7 @@ async function loadAllNewsFor(key, silent = false) {
   }
 
   await Promise.all(tasks);
+  if (key !== currentKey) return;
 
   let finalItems = allItems;
   if (key !== 'all' && key !== 'popular' && CATEGORIES[key].keywords.length) {
