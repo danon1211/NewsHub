@@ -418,10 +418,19 @@ async function searchByKeyword(q, categoryKey = 'all') {
   }
 }
 
+// ==== ПЕРЕВОД ССЫЛОК ЧЕРЕЗ translate.goog ====
 function openLink(n) {
   if (!n.title) return n.link;
   if (/[а-яё]/i.test(n.title)) return n.link;
-  return `https://translate.google.com/translate?sl=auto&tl=ru&u=${encodeURIComponent(n.link)}`;
+
+  try {
+    const url = new URL(n.link);
+    const host = url.hostname.replace(/^www\./, '').replace(/\./g, '-');
+    const path = url.pathname + url.search;
+    return `https://${host}.translate.goog${path}?_x_tr_sl=auto&_x_tr_tl=ru&_x_tr_hl=ru`;
+  } catch (e) {
+    return `https://translate.google.com/translate?sl=auto&tl=ru&u=${encodeURIComponent(n.link)}`;
+  }
 }
 
 async function renderSearchItem(n, list) {
@@ -455,7 +464,7 @@ async function renderSearchItem(n, list) {
 }
 
 function openSettings() {
-  alert('Настройки:\n• Тёмная / светлая / голубая тема\n• Без звука\n• Автообновление: 15 сек\n• Сайты: не старше 1 дня\n• Telegram: не старше 2 дней\n• Кэш до 200 новостей\n• Автоперевод всех иностранных новостей и страниц сайтов');
+  alert('Настройки:\n• Тёмная / светлая / голубая тема\n• Без звука\n• Автообновление: каждые 2 минуты\n• Сайты: не старше 1 дня\n• Telegram: не старше 2 дней\n• Кэш до 200 новостей\n• Перевод страниц через translate.goog');
 }
 
 function openFavorites() {
@@ -593,12 +602,14 @@ async function openSubcategory(categoryKey, subName) {
 
 function scheduleFeedRefresh(key) {
   clearTimers();
+  // Обновление ленты каждые 2 минуты
   feedTimer = setInterval(() => {
     if (document.getElementById('newsScreen').style.display === 'block') {
       loadAllNewsFor(key, true);
     }
-  }, 15000);
-  sourceTimer = setInterval(() => { console.log('Проверка источников...'); }, 30000);
+  }, 120000);
+  // Проверка источников каждые 3 минуты
+  sourceTimer = setInterval(() => { console.log('Проверка источников...'); }, 180000);
 }
 
 async function fetchTG(channel) {
