@@ -396,12 +396,15 @@ async function searchByKeyword(q, categoryKey = 'all') {
 
   let rendered = false;
 
-  const tasks = sources.map(src => fetchRSS(src).then(items => {
+  // Поиск по RSS параллельно с таймаутом 4 сек
+  const tasks = sources.map(src => fetchRSS(src, 4000).then(items => {
     items.forEach(it => {
       const title = it.querySelector('title')?.textContent || '';
+      const desc = it.querySelector('description')?.textContent || '';
       const link = it.querySelector('link')?.textContent || '';
       if (!title || !link || seen.has(link)) return;
-      if (!title.toLowerCase().includes(query)) return;
+      const haystack = (title + ' ' + desc).toLowerCase();
+      if (!haystack.includes(query)) return;
       seen.add(link);
       allItems.push({
         title,
@@ -417,6 +420,24 @@ async function searchByKeyword(q, categoryKey = 'all') {
       renderSearchItem(allItems[allItems.length - 1], list);
     });
   }));
+
+  // Для блогеров ищем ещё и в Telegram-канале
+  if (categoryKey === 'bloggers') {
+    tasks.push(fetchTG('streaminside').then(items => {
+      items.forEach(it => {
+        if (seen.has(it.link)) return;
+        const haystack = (it.title || '').toLowerCase();
+        if (!haystack.includes(query)) return;
+        seen.add(it.link);
+        allItems.push({ ...it, category: 'bloggers' });
+        if (!rendered) {
+          rendered = true;
+          list.innerHTML = '';
+        }
+        renderSearchItem(it, list);
+      });
+    }));
+  }
 
   await Promise.all(tasks);
 
@@ -446,7 +467,7 @@ function renderSearchItem(n, list) {
 }
 
 function openSettings() {
-  alert('Настройки:\n• Тёмная тема\n• Без звука\n• Автообновление ленты: 5–6 мин\n• Проверка источников: 15 мин\n• Кэш до 200 новостей\n• Автоперевод иностранных новостей + кнопка «Показать оригинал»');
+  alert('Настройки:\n• Тёмная тема\n• Без звука\n• Автообновление ленты: 2–3 мин\n• Проверка источников: 3–4 мин\n• Кэш до 200 новостей\n• Автоперевод иностранных новостей + кнопка «Показать оригинал»');
 }
 
 function openFavorites() {
@@ -479,7 +500,7 @@ function renderChips(categoryKey) {
   }
 }
 
-async function fetchWithTimeout(url, ms = 9000) {
+async function fetchWithTimeout(url, ms = 4000) {
   const ctrl = new AbortController();
   const id = setTimeout(() => ctrl.abort(), ms);
   try {
@@ -493,10 +514,10 @@ async function fetchWithTimeout(url, ms = 9000) {
   }
 }
 
-async function fetchRSS(url) {
+async function fetchRSS(url, timeout = 4000) {
   for (const proxy of PROXIES) {
     try {
-      const text = await fetchWithTimeout(proxy(url), 9000);
+      const text = await fetchWithTimeout(proxy(url), timeout);
       let xmlText = text;
       try { const j = JSON.parse(text); xmlText = j.contents; } catch(e) {}
       if (!xmlText || (!xmlText.includes('<rss') && !xmlText.includes('<feed'))) continue;
@@ -542,7 +563,7 @@ async function translateText(text) {
     try {
       const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=ru&dt=t&q=${encodeURIComponent(chunk)}`;
       const proxy = `${WORKER_BASE}/?url=${encodeURIComponent(url)}`;
-      const res = await fetchWithTimeout(proxy, 9000);
+      const res = await fetchWithTimeout(proxy, 4000);
       const data = JSON.parse(res);
       if (data && data[0]) {
         translated += data[0].map(part => part[0]).join('');
@@ -587,18 +608,20 @@ async function openSubcategory(categoryKey, subName) {
 
 function scheduleFeedRefresh(key) {
   clearTimers();
+  // Автообновление ленты каждые 2.5 минуты (150000 мс)
   feedTimer = setInterval(() => {
     if (document.getElementById('newsScreen').style.display === 'block') {
       loadAllNewsFor(key, true);
     }
-  }, 330000);
-  sourceTimer = setInterval(() => { console.log('Проверка источников...'); }, 900000);
+  }, 150000);
+  // Проверка источников каждые 4 минуты (240000 мс)
+  sourceTimer = setInterval(() => { console.log('Проверка источников...'); }, 240000);
 }
 
 async function fetchTG(channel) {
   try {
     const url = `${WORKER_BASE}/?tg=${encodeURIComponent(channel)}`;
-    const text = await fetchWithTimeout(url, 9000);
+    const text = await fetchWithTimeout(url, 4000);
     const data = JSON.parse(text);
     if (Array.isArray(data)) {
       return data.map(d => ({
@@ -617,7 +640,7 @@ async function fetchTG(channel) {
 async function fetchHTMLSite(siteUrl) {
   try {
     const url = `${WORKER_BASE}/?htmlsite=${encodeURIComponent(siteUrl)}`;
-    const text = await fetchWithTimeout(url, 12000);
+    const text = await fetchWithTimeout(url, 6000);
     const data = JSON.parse(text);
     if (Array.isArray(data)) return data;
     return [];
@@ -645,7 +668,7 @@ async function loadAllNewsFor(key, silent = false) {
 
   let rendered = false;
 
-  const tasks = sources.map(src => fetchRSS(src).then(items => {
+  const tasks = sources.map(src => fetchRSS(src, 5000).then(items => {
     items.slice(0, 15).forEach(it => {
       const title = it.querySelector('title')?.textContent || '';
       const link = it.querySelector('link')?.textContent || '';
