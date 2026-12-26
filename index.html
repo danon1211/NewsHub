@@ -246,10 +246,32 @@ const MAX_AGE_SITE = 24 * 60 * 60 * 1000;
 const MAX_AGE_TG = 2 * 24 * 60 * 60 * 1000;
 
 const SOURCES_BY_CAT = {
-  all: ['https://lenta.ru/rss/news','https://rssexport.rbc.ru/rbcnews/news/30/full.rss','https://tass.ru/rss/v2.xml','https://iz.ru/xml/rss/all.xml','https://ria.ru/export/rss2/archive/index.xml'],
-  popular: ['https://lenta.ru/rss/news','https://rssexport.rbc.ru/rbcnews/news/30/full.rss','https://www.gazeta.ru/export/rss/first.xml'],
+  all: ['https://lenta.ru/rss','https://rssexport.rbc.ru/rbcnews/news/30/full.rss','https://tass.ru/rss/v2.xml','https://iz.ru/xml/rss/all.xml','https://ria.ru/export/rss2/archive/index.xml'],
+  popular: ['https://lenta.ru/rss','https://rssexport.rbc.ru/rbcnews/news/30/full.rss','https://www.gazeta.ru/export/rss/first.xml'],
   games: ['https://dtf.ru/rss','https://shazoo.ru/feed/rss','https://www.igromania.ru/rss/news.xml','https://vgtimes.ru/rss.xml','https://ixbt.games/export/rss.xml','https://www.polygon.com/rss/index.xml','https://www.rockpapershotgun.com/feed','https://kotaku.com/feed','https://www.pcgamer.com/rss/','https://www.eurogamer.net/feed','https://www.ign.com/rss/v2/articles/feed','https://www.gamespot.com/feeds/mashup/','https://www.hltv.org/rss/news','https://www.cybersport.ru/rss/materials'],
-  politics: ['https://feeds.bbci.co.uk/news/politics/rss.xml','https://feeds.bbci.co.uk/news/world/rss.xml','https://www.theguardian.com/politics/rss','https://www.aljazeera.com/xml/rss/all.xml','https://www.france24.com/en/rss'],
+  // ПОЛИТИКА: сначала русские, потом английские
+  politics: [
+    'https://rssexport.rbc.ru/rbcnews/news/30/full.rss',
+    'https://www.kommersant.ru/RSS/main.xml',
+    'https://www.vedomosti.ru/rss/news',
+    'https://www.interfax.ru/rss.asp',
+    'https://ria.ru/export/rss2/index.xml',
+    'https://tass.ru/rss/v2.xml',
+    'https://lenta.ru/rss',
+    'https://www.gazeta.ru/export/rss/first.xml',
+    'https://iz.ru/xml/rss/all.xml',
+    'https://www.mk.ru/rss/index.xml',
+    'https://www.vedomosti.ru/rss/rubric/politics',
+    'https://www.vedomosti.ru/rss/rubric/economics',
+    'https://www.vedomosti.ru/rss/rubric/finance',
+    'https://www.vedomosti.ru/rss/rubric/business',
+    'https://www.vedomosti.ru/rss/rubric/technology',
+    'https://feeds.bbci.co.uk/news/politics/rss.xml',
+    'https://feeds.bbci.co.uk/news/world/rss.xml',
+    'https://www.theguardian.com/politics/rss',
+    'https://www.aljazeera.com/xml/rss/all.xml',
+    'https://www.france24.com/en/rss'
+  ],
   tech: ['https://habr.com/ru/rss/all/all/','https://3dnews.ru/news/rss/','https://www.ixbt.com/export/news.rss','https://www.theverge.com/rss/index.xml','https://techcrunch.com/feed/','https://www.wired.com/feed/rss','https://feeds.arstechnica.com/arstechnica/index','https://www.engadget.com/rss.xml'],
   bloggers: ['https://dtf.ru/rss','https://shazoo.ru/feed/rss','https://www.cybersport.ru/rss/materials','https://cyber.sports.ru/rss/topnews.xml','https://www.socialmediatoday.com/feeds/news/','https://vgtimes.ru/rss.xml'],
   sport: ['https://www.sports.ru/rss/all_news.xml','https://www.sports.ru/rss/topnews.xml','https://www.championat.com/rss/news/','https://www.championat.com/rss/news/football/','https://www.championat.com/rss/news/hockey/','https://www.championat.com/rss/news/tennis/','https://autosport.com.ru/rss/all.xml','https://feeds.bbci.co.uk/sport/football/rss.xml','https://feeds.bbci.co.uk/sport/tennis/rss.xml','https://www.f1news.ru/export/news.xml'],
@@ -257,7 +279,7 @@ const SOURCES_BY_CAT = {
   economy: ['https://rssexport.rbc.ru/rbcnews/news/30/full.rss','https://www.kommersant.ru/RSS/news.xml','https://feeds.bbci.co.uk/news/business/rss.xml','https://feeds.bloomberg.com/markets/news.rss','https://feeds.content.dowjones.io/public/rss/RSSMarketsMain','https://feeds.content.dowjones.io/public/rss/mw_topstories','https://www.theguardian.com/business/economics/rss','https://www.cnbc.com/id/100003114/device/rss/rss.html','https://back.nber.org/rss/newefg.xml'],
   cinema: ['https://www.film.ru/rss','https://www.kinonews.ru/rss/','https://variety.com/feed/','https://deadline.com/feed/','https://www.hollywoodreporter.com/feed/'],
   science: ['https://nplus1.ru/rss','https://indicator.ru/rss','https://www.nature.com/nature.rss','https://www.sciencedaily.com/rss/all.xml','https://www.nasa.gov/news-release/feed/','https://phys.org/rss-feed/'],
-  misc: ['https://www.vice.com/feed','https://lenta.ru/rss/news']
+  misc: ['https://www.vice.com/feed','https://lenta.ru/rss']
 };
 
 const CATEGORIES = {
@@ -418,7 +440,6 @@ async function searchByKeyword(q, categoryKey = 'all') {
   }
 }
 
-// Сайты, которые Google Translate плохо переводит — для них открываем оригинал
 const NO_TRANSLATE_HOSTS = [
   'aljazeera.com', 'theguardian.com', 'bbc.com', 'bbc.co.uk',
   'bloomberg.com', 'cnbc.com', 'wired.com', 'theverge.com',
@@ -478,7 +499,7 @@ async function renderSearchItem(n, list) {
 }
 
 function openSettings() {
-  alert('Настройки:\n• Тёмная / светлая / голубая тема\n• Без звука\n• Автообновление: каждые 2 минуты\n• Сайты: не старше 1 дня\n• Telegram: не старше 2 дней\n• Кэш до 200 новостей\n• Перевод страниц через translate.goog (для сложных сайтов — оригинал)');
+  alert('Настройки:\n• Тёмная / светлая / голубая тема\n• Без звука\n• Мониторинг источников: 30 сек\n• Появление новостей: 1 мин\n• Сайты: не старше 1 дня\n• Telegram: не старше 2 дней\n• Кэш до 200 новостей\n• Перевод страниц через translate.goog');
 }
 
 function openFavorites() {
@@ -616,12 +637,18 @@ async function openSubcategory(categoryKey, subName) {
 
 function scheduleFeedRefresh(key) {
   clearTimers();
+  // Обновление новостей в категории каждые 60 секунд
   feedTimer = setInterval(() => {
     if (document.getElementById('newsScreen').style.display === 'block') {
       loadAllNewsFor(key, true);
     }
-  }, 120000);
-  sourceTimer = setInterval(() => { console.log('Проверка источников...'); }, 180000);
+  }, 60000);
+  // Мониторинг источников каждые 30 секунд
+  sourceTimer = setInterval(() => {
+    if (document.getElementById('newsScreen').style.display === 'block') {
+      loadAllNewsFor(key, true);
+    }
+  }, 30000);
 }
 
 async function fetchTG(channel) {
@@ -653,6 +680,19 @@ async function fetchHTMLSite(siteUrl) {
   } catch(e) {
     return [];
   }
+}
+
+// Сортировка: русские новости выше, потом по дате
+function sortItems(items, key) {
+  const isRussian = (title) => /[а-яё]/i.test(title || '');
+  return items.sort((a, b) => {
+    if (key === 'politics') {
+      const aRus = isRussian(a.title) ? 1 : 0;
+      const bRus = isRussian(b.title) ? 1 : 0;
+      if (aRus !== bRus) return bRus - aRus;
+    }
+    return new Date(b.pub) - new Date(a.pub);
+  });
 }
 
 async function loadAllNewsFor(key, silent = false) {
@@ -693,7 +733,7 @@ async function loadAllNewsFor(key, silent = false) {
       const kws = CATEGORIES[key].keywords.map(k => k.toLowerCase());
       filtered = allItems.filter(n => kws.some(k => n.title.toLowerCase().includes(k)));
     }
-    filtered.sort((a, b) => new Date(b.pub) - new Date(a.pub));
+    filtered = sortItems(filtered, key);
     if (filtered.length && key === currentKey) { renderNewsList(filtered); rendered = true; }
   }));
 
@@ -707,7 +747,7 @@ async function loadAllNewsFor(key, silent = false) {
         allItems.push({ ...it, category: 'bloggers' });
       });
       if (allItems.length && key === currentKey) {
-        allItems.sort((a, b) => new Date(b.pub) - new Date(a.pub));
+        allItems = sortItems(allItems, key);
         renderNewsList(allItems);
       }
     }));
@@ -721,7 +761,7 @@ async function loadAllNewsFor(key, silent = false) {
         allItems.push({ title: it.title, link: it.link, pub: it.pub || new Date().toISOString(), source: 'Twitch-News', category: 'bloggers' });
       });
       if (allItems.length && key === currentKey) {
-        allItems.sort((a, b) => new Date(b.pub) - new Date(a.pub));
+        allItems = sortItems(allItems, key);
         renderNewsList(allItems);
       }
     }));
@@ -735,7 +775,7 @@ async function loadAllNewsFor(key, silent = false) {
         allItems.push({ title: it.title, link: it.link, pub: it.pub || new Date().toISOString(), source: 'Off-Stream', category: 'bloggers' });
       });
       if (allItems.length && key === currentKey) {
-        allItems.sort((a, b) => new Date(b.pub) - new Date(a.pub));
+        allItems = sortItems(allItems, key);
         renderNewsList(allItems);
       }
     }));
@@ -749,7 +789,7 @@ async function loadAllNewsFor(key, silent = false) {
     const kws = CATEGORIES[key].keywords.map(k => k.toLowerCase());
     finalItems = allItems.filter(n => kws.some(k => n.title.toLowerCase().includes(k)));
   }
-  finalItems.sort((a, b) => new Date(b.pub) - new Date(a.pub));
+  finalItems = sortItems(finalItems, key);
 
   if (finalItems.length) {
     localStorage.setItem(cacheKey, JSON.stringify(finalItems.slice(0, 200)));
@@ -770,6 +810,9 @@ function getSourceName(url) {
   if (url.includes('ria')) return 'РИА';
   if (url.includes('kommersant')) return 'Коммерсант';
   if (url.includes('gazeta')) return 'Газета.ру';
+  if (url.includes('vedomosti')) return 'Ведомости';
+  if (url.includes('interfax')) return 'Интерфакс';
+  if (url.includes('mk.ru')) return 'МК';
   if (url.includes('dtf')) return 'DTF';
   if (url.includes('shazoo')) return 'Shazoo';
   if (url.includes('igromania')) return 'Игромания';
