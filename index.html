@@ -418,6 +418,12 @@ async function searchByKeyword(q, categoryKey = 'all') {
   }
 }
 
+function openLink(n) {
+  if (!n.title) return n.link;
+  if (/[а-яё]/i.test(n.title)) return n.link;
+  return `https://translate.google.com/translate?sl=auto&tl=ru&u=${encodeURIComponent(n.link)}`;
+}
+
 async function renderSearchItem(n, list) {
   const cat = CATEGORIES[n.category] || CATEGORIES.misc;
   let displayTitle = n.title;
@@ -437,7 +443,7 @@ async function renderSearchItem(n, list) {
   div.className = 'news-item';
   div.innerHTML = `
     <div class="news-source">${cat.emoji} ${cat.title.toUpperCase()} • ${(n.source || 'NEWS').toUpperCase()}</div>
-    <a href="${n.link}" target="_blank">
+    <a href="${openLink(n)}" target="_blank">
       <div class="news-title">${displayTitle}</div>
     </a>
     ${isTranslated ? `<div class="translated-label">🌐 Переведено с ${getLangName(detectedLang)}</div>` : ''}
@@ -449,7 +455,7 @@ async function renderSearchItem(n, list) {
 }
 
 function openSettings() {
-  alert('Настройки:\n• Тёмная / светлая / голубая тема\n• Без звука\n• Автообновление: 15 сек\n• Сайты: не старше 1 дня\n• Telegram: не старше 2 дней\n• Кэш до 200 новостей\n• Автоперевод всех иностранных новостей + кнопка «Показать оригинал»');
+  alert('Настройки:\n• Тёмная / светлая / голубая тема\n• Без звука\n• Автообновление: 15 сек\n• Сайты: не старше 1 дня\n• Telegram: не старше 2 дней\n• Кэш до 200 новостей\n• Автоперевод всех иностранных новостей и страниц сайтов');
 }
 
 function openFavorites() {
@@ -795,7 +801,6 @@ async function renderNewsList(items) {
   if (!items.length) return;
   list.innerHTML = '';
 
-  // Сначала рисуем карточки с оригиналом, потом параллельно переводим
   const cards = [];
   for (const n of items.slice(0, 200)) {
     const cat = CATEGORIES[n.category] || CATEGORIES.misc;
@@ -803,7 +808,7 @@ async function renderNewsList(items) {
     div.className = 'news-item';
     div.innerHTML = `
       <div class="news-source">${cat.emoji} ${cat.title.toUpperCase()} • ${(n.source || 'NEWS').toUpperCase()}</div>
-      <a href="${n.link}" target="_blank">
+      <a href="${openLink(n)}" target="_blank">
         <div class="news-title">${n.title}</div>
       </a>
       <div class="news-meta">${n.pub ? new Date(n.pub).toLocaleString('ru-RU') : ''}</div>
@@ -812,14 +817,13 @@ async function renderNewsList(items) {
     cards.push({ n, div, cat });
   }
 
-  // Параллельный перевод только для нерусских заголовков
   const toTranslate = cards.filter(({ n }) => n.title && !/[а-яё]/i.test(n.title));
   await Promise.all(toTranslate.map(async ({ n, div, cat }) => {
     const tr = await translateText(n.title);
     if (!tr.isTranslated) return;
     const titleEl = div.querySelector('.news-title');
     if (titleEl) titleEl.textContent = tr.translated;
-    // добавляем бейдж и кнопку оригинала
+
     const label = document.createElement('div');
     label.className = 'translated-label';
     label.textContent = `🌐 Переведено с ${getLangName(tr.lang)}`;
